@@ -32,7 +32,12 @@ Alternative: run the experimental collector into this folder with `-Section Cont
 <!-- if ContentExplorerCollected -->
 ## Content explorer: label item counts
 
-Collected by the optional ContentExplorer collector in `raw\ContentExplorer\`. No manual step.
+Collected by the optional ContentExplorer collector in `raw\ContentExplorer\LabelItemCounts.csv`. Two checks remain, in the Microsoft Purview portal (Information Protection, Explorers, Content explorer):
+
+1. The collector counts only this tenant's labels and direct encryption. A label shown in the portal as a GUID is another organization's label, and it is not in the file. Record its count by hand.
+2. Sub-labels that share a display name (IsAmbiguousName is True) are counted together. Split them in the portal if the plan needs the count for each.
+
+Save any notes or exports to `Imports\ContentExplorer\`.
 
 <!-- endif -->
 <!-- if ActivityExplorerNotCollected -->
@@ -54,7 +59,7 @@ Alternative: run the experimental collector into this folder with `-Section Acti
 <!-- if ActivityExplorerCollected -->
 ## Activity explorer: label activity
 
-Collected by the optional ActivityExplorer collector in `raw\ActivityExplorer\`. No manual step.
+Collected by the optional ActivityExplorer collector in `raw\ActivityExplorer\`: every event in `LabelActivity.csv`, and counts by label, old label, activity, and workload in `LabelActivity_Summary.csv`. A row whose old label is higher than its new label is a downgrade. No manual step.
 
 <!-- endif -->
 ## SharePoint Advanced Management: data access governance reports

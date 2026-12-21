@@ -1,0 +1,12 @@
+{
+  "_comment": "Fictional label activity for the fake Export-ActivityExplorerData. Records use the property names lib/Explorer.psm1 expects; the last-but-one uses the nested form.",
+  "Records": [
+    { "Happened": "2026-11-20T08:15:00Z", "Activity": "LabelApplied", "User": "megan.bowen@contoso.com", "Workload": "SharePoint", "SensitivityLabelId": "7e57c0de-1abe-4000-8000-000000000005" },
+    { "Happened": "2026-11-21T09:00:00Z", "Activity": "LabelChanged", "User": "alex.wilber@contoso.com", "Workload": "Exchange", "SensitivityLabelId": "7e57c0de-1abe-4000-8000-000000000003", "OldSensitivityLabelId": "7e57c0de-1abe-4000-8000-000000000009" },
+    { "Happened": "2026-11-22T10:30:00Z", "Activity": "LabelRemoved", "User": "megan.bowen@contoso.com", "Workload": "OneDrive", "SensitivityLabelId": "", "OldSensitivityLabelId": "7e57c0de-1abe-4000-8000-000000000007" },
+    { "Happened": "2026-11-23T11:00:00Z", "Activity": "LabelApplied", "User": "lynne.robbins@contoso.com", "Workload": "Exchange", "SensitivityLabelId": "e7e7e7e7-0000-4000-8000-0000000000ff" },
+    { "Happened": "2026-11-24T12:00:00Z", "Activity": "LabelApplied", "User": "alex.wilber@contoso.com", "Workload": "Exchange", "SensitivityLabelId": "7e57c0de-0000-4000-8000-000000000001" },
+    { "CreationTime": "2026-11-25T13:45:00Z", "Activity": "LabelApplied", "UserId": "Megan.Bowen@contoso.com", "Workload": "SharePoint", "SensitivityLabelEventData": { "SensitivityLabelId": "7e57c0de-1abe-4000-8000-000000000005" } },
+    { "Happened": "2026-11-26T15:20:00Z", "Activity": "LabelApplied", "User": "lynne.robbins@contoso.com", "Workload": "Teams", "SensitivityLabelId": "7e57c0de-1abe-4000-8000-000000000011" }
+  ]
+}

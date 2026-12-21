@@ -15,7 +15,13 @@
     Environment variables:
       PURVIEW_DISCOVERY_FAKE_EXO_DATA     Folder with one JSON file per cmdlet noun (Label.json, ...).
       PURVIEW_DISCOVERY_FAKE_EXO_LOG      File that receives one JSON line per call.
-      PURVIEW_DISCOVERY_FAKE_EXO_FAIL     Comma-separated failures: ConnectExchange, ConnectIPPS, or a cmdlet name.
+      PURVIEW_DISCOVERY_FAKE_EXO_FAIL     Comma-separated failures: ConnectExchange, ConnectIPPS, a cmdlet
+                                          name, or ActivityExplorerStuckCookie (paging never ends).
+      PURVIEW_DISCOVERY_FAKE_AE_PAGESIZE  Largest page Export-ActivityExplorerData returns, to test paging.
+
+    The explorer fixtures follow the shapes this repo expects from the real cmdlets, which
+    are marked # VERIFY: in lib\Explorer.psm1. They are a test of the parser, not proof of
+    the real output.
 #>
 
 Set-StrictMode -Version 2.0
@@ -277,4 +283,100 @@ function Get-RetentionComplianceRule {
     [CmdletBinding()]
     param()
     Get-FakeExoData -Command 'Get-RetentionComplianceRule' -Session IPPS
+}
+
+function Export-ContentExplorerData {
+    <#
+    .SYNOPSIS
+        Fake Export-ContentExplorerData. Returns a summary record, then one item when the count is above zero.
+    .DESCRIPTION
+        ContentExplorerData.json holds Counts ("TagName|Workload" to a number), Errors
+        ("TagName|Workload" to an error message to throw), and Unparsed (keys that return an
+        item with no summary record). Any other key has a count of zero.
+    .PARAMETER TagType
+        Tag type.
+    .PARAMETER TagName
+        Tag name.
+    .PARAMETER Workload
+        Workload.
+    .PARAMETER PageSize
+        Page size.
+    .PARAMETER PageCookie
+        Page cookie.
+    #>
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory = $true)][ValidateSet('Retention', 'SensitiveInformationType', 'Sensitivity', 'TrainableClassifier')][string]$TagType,
+        [Parameter(Mandatory = $true)][string]$TagName,
+        [string]$Workload,
+        [int]$PageSize = 100,
+        [string]$PageCookie
+    )
+    $data = @(Get-FakeExoData -Command 'Export-ContentExplorerData' -Session IPPS -Parameters @{ TagType = $TagType; TagName = $TagName; Workload = $Workload; PageSize = $PageSize; PageCookie = $PageCookie })[0]
+    $key = '{0}|{1}' -f $TagName, $Workload
+    if ($data.Errors.PSObject.Properties[$key]) { throw $data.Errors.PSObject.Properties[$key].Value }
+    $item = [pscustomobject]@{ FileName = 'Fictional item.docx'; Location = 'contoso'; Workload = $Workload }
+    if (@($data.Unparsed) -contains $key) { return $item }
+    $count = 0
+    if ($data.Counts.PSObject.Properties[$key]) { $count = [int]$data.Counts.PSObject.Properties[$key].Value }
+    $returned = [Math]::Min($count, $PageSize)
+    [pscustomobject]@{ TotalCount = $count; MorePagesAvailable = ($count -gt $PageSize); PageCookie = 'fake-cookie'; RecordsReturned = $returned }
+    if ($returned -gt 0) { $item }
+}
+
+function Export-ActivityExplorerData {
+    <#
+    .SYNOPSIS
+        Fake Export-ActivityExplorerData. Pages through the Records in ActivityExplorerData.json.
+    .PARAMETER StartTime
+        Start time.
+    .PARAMETER EndTime
+        End time.
+    .PARAMETER OutputFormat
+        Csv or Json.
+    .PARAMETER PageSize
+        Page size.
+    .PARAMETER PageCookie
+        Watermark from the previous page.
+    .PARAMETER Filter1
+        First filter.
+    #>
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory = $true)][DateTime]$StartTime,
+        [Parameter(Mandatory = $true)][DateTime]$EndTime,
+        [Parameter(Mandatory = $true)][ValidateSet('Csv', 'Json')][string]$OutputFormat,
+        [int]$PageSize = 100,
+        [string]$PageCookie,
+        [string[]]$Filter1
+    )
+    $logged = @{
+        StartTime    = $StartTime.ToUniversalTime().ToString('o')
+        EndTime      = $EndTime.ToUniversalTime().ToString('o')
+        OutputFormat = $OutputFormat
+        PageSize     = $PageSize
+        PageCookie   = $PageCookie
+        Filter1      = $Filter1
+    }
+    $data = @(Get-FakeExoData -Command 'Export-ActivityExplorerData' -Session IPPS -Parameters $logged)[0]
+    $records = @($data.Records)
+    $size = $PageSize
+    if ($env:PURVIEW_DISCOVERY_FAKE_AE_PAGESIZE) { $size = [Math]::Min($size, [int]$env:PURVIEW_DISCOVERY_FAKE_AE_PAGESIZE) }
+    $start = 0
+    if ($PageCookie -and -not (Test-FakeExoFailure -Name 'ActivityExplorerStuckCookie')) { $start = [int]($PageCookie -replace '^wm-', '') }
+    $slice = @($records | Select-Object -Skip $start -First $size)
+    $next = $start + $slice.Count
+    $last = ($next -ge $records.Count)
+    $watermark = 'wm-{0}' -f $next
+    if (Test-FakeExoFailure -Name 'ActivityExplorerStuckCookie') {
+        $last = $false
+        $watermark = 'wm-stuck'
+    }
+    [pscustomobject]@{
+        TotalResultCount = $records.Count
+        RecordCount      = $slice.Count
+        LastPage         = $last
+        WaterMark        = $watermark
+        ResultData       = (ConvertTo-Json -InputObject @($slice) -Depth 10 -Compress)
+    }
 }

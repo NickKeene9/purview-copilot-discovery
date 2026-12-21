@@ -10,7 +10,12 @@ Rules for every step:
 
 ## Content explorer: label item counts
 
-Collected by the optional ContentExplorer collector in `raw\ContentExplorer\`. No manual step.
+Collected by the optional ContentExplorer collector in `raw\ContentExplorer\LabelItemCounts.csv`. Two checks remain, in the Microsoft Purview portal (Information Protection, Explorers, Content explorer):
+
+1. The collector counts only this tenant's labels and direct encryption. A label shown in the portal as a GUID is another organization's label, and it is not in the file. Record its count by hand.
+2. Sub-labels that share a display name (IsAmbiguousName is True) are counted together. Split them in the portal if the plan needs the count for each.
+
+Save any notes or exports to `Imports\ContentExplorer\`.
 
 ## Activity explorer: label activity
 

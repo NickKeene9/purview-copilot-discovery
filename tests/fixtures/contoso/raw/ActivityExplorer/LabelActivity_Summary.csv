@@ -1,0 +1,7 @@
+"Label","OldLabel","Activity","Workload","Count","Users","FirstUtc","LastUtc"
+"Confidential (7e57c0de-1abe-4000-8000-000000000005)","","LabelApplied","SharePoint","2","1","2026-11-20T08:15:00Z","2026-11-25T13:45:00Z"
+"","Confidential/All Employees (7e57c0de-1abe-4000-8000-000000000007)","LabelRemoved","OneDrive","1","1","2026-11-22T10:30:00Z","2026-11-22T10:30:00Z"
+"Direct encryption (7e57c0de-0000-4000-8000-000000000001)","","LabelApplied","Exchange","1","1","2026-11-24T12:00:00Z","2026-11-24T12:00:00Z"
+"External label (e7e7e7e7-0000-4000-8000-0000000000ff)","","LabelApplied","Exchange","1","1","2026-11-23T11:00:00Z","2026-11-23T11:00:00Z"
+"General/Anyone (unrestricted) (7e57c0de-1abe-4000-8000-000000000003)","Highly Confidential (7e57c0de-1abe-4000-8000-000000000009)","LabelChanged","Exchange","1","1","2026-11-21T09:00:00Z","2026-11-21T09:00:00Z"
+"Highly Confidential/Project Falcon (7e57c0de-1abe-4000-8000-000000000011)","","LabelApplied","Teams","1","1","2026-11-26T15:20:00Z","2026-11-26T15:20:00Z"

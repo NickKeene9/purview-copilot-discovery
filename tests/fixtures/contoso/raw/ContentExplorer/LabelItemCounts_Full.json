@@ -1,0 +1,432 @@
+[
+  {
+    "TagName": "All Employees",
+    "Workload": "Exchange",
+    "Summary": {
+      "TotalCount": 2210,
+      "MorePagesAvailable": true,
+      "PageCookie": "fake-cookie",
+      "RecordsReturned": 1
+    },
+    "Error": null
+  },
+  {
+    "TagName": "All Employees",
+    "Workload": "SharePoint",
+    "Summary": {
+      "TotalCount": 7300,
+      "MorePagesAvailable": true,
+      "PageCookie": "fake-cookie",
+      "RecordsReturned": 1
+    },
+    "Error": null
+  },
+  {
+    "TagName": "All Employees",
+    "Workload": "OneDrive",
+    "Summary": {
+      "TotalCount": 0,
+      "MorePagesAvailable": false,
+      "PageCookie": "fake-cookie",
+      "RecordsReturned": 0
+    },
+    "Error": null
+  },
+  {
+    "TagName": "All Employees",
+    "Workload": "Teams",
+    "Summary": {
+      "TotalCount": 0,
+      "MorePagesAvailable": false,
+      "PageCookie": "fake-cookie",
+      "RecordsReturned": 0
+    },
+    "Error": null
+  },
+  {
+    "TagName": "Anyone (unrestricted)",
+    "Workload": "Exchange",
+    "Summary": {
+      "TotalCount": 0,
+      "MorePagesAvailable": false,
+      "PageCookie": "fake-cookie",
+      "RecordsReturned": 0
+    },
+    "Error": null
+  },
+  {
+    "TagName": "Anyone (unrestricted)",
+    "Workload": "SharePoint",
+    "Summary": {
+      "TotalCount": 410,
+      "MorePagesAvailable": true,
+      "PageCookie": "fake-cookie",
+      "RecordsReturned": 1
+    },
+    "Error": null
+  },
+  {
+    "TagName": "Anyone (unrestricted)",
+    "Workload": "OneDrive",
+    "Summary": {
+      "TotalCount": 0,
+      "MorePagesAvailable": false,
+      "PageCookie": "fake-cookie",
+      "RecordsReturned": 0
+    },
+    "Error": null
+  },
+  {
+    "TagName": "Anyone (unrestricted)",
+    "Workload": "Teams",
+    "Summary": {
+      "TotalCount": 0,
+      "MorePagesAvailable": false,
+      "PageCookie": "fake-cookie",
+      "RecordsReturned": 0
+    },
+    "Error": null
+  },
+  {
+    "TagName": "Confidential",
+    "Workload": "Exchange",
+    "Summary": {
+      "TotalCount": 3120,
+      "MorePagesAvailable": true,
+      "PageCookie": "fake-cookie",
+      "RecordsReturned": 1
+    },
+    "Error": null
+  },
+  {
+    "TagName": "Confidential",
+    "Workload": "SharePoint",
+    "Summary": {
+      "TotalCount": 5600,
+      "MorePagesAvailable": true,
+      "PageCookie": "fake-cookie",
+      "RecordsReturned": 1
+    },
+    "Error": null
+  },
+  {
+    "TagName": "Confidential",
+    "Workload": "OneDrive",
+    "Summary": {
+      "TotalCount": 0,
+      "MorePagesAvailable": false,
+      "PageCookie": "fake-cookie",
+      "RecordsReturned": 0
+    },
+    "Error": null
+  },
+  {
+    "TagName": "Confidential",
+    "Workload": "Teams",
+    "Summary": {
+      "TotalCount": 0,
+      "MorePagesAvailable": false,
+      "PageCookie": "fake-cookie",
+      "RecordsReturned": 0
+    },
+    "Error": null
+  },
+  {
+    "TagName": "General",
+    "Workload": "Exchange",
+    "Summary": {
+      "TotalCount": 15522,
+      "MorePagesAvailable": true,
+      "PageCookie": "fake-cookie",
+      "RecordsReturned": 1
+    },
+    "Error": null
+  },
+  {
+    "TagName": "General",
+    "Workload": "SharePoint",
+    "Summary": {
+      "TotalCount": 48100,
+      "MorePagesAvailable": true,
+      "PageCookie": "fake-cookie",
+      "RecordsReturned": 1
+    },
+    "Error": null
+  },
+  {
+    "TagName": "General",
+    "Workload": "OneDrive",
+    "Summary": {
+      "TotalCount": 20044,
+      "MorePagesAvailable": true,
+      "PageCookie": "fake-cookie",
+      "RecordsReturned": 1
+    },
+    "Error": null
+  },
+  {
+    "TagName": "General",
+    "Workload": "Teams",
+    "Summary": {
+      "TotalCount": 950,
+      "MorePagesAvailable": true,
+      "PageCookie": "fake-cookie",
+      "RecordsReturned": 1
+    },
+    "Error": null
+  },
+  {
+    "TagName": "Highly Confidential",
+    "Workload": "Exchange",
+    "Summary": {
+      "TotalCount": 0,
+      "MorePagesAvailable": false,
+      "PageCookie": "fake-cookie",
+      "RecordsReturned": 0
+    },
+    "Error": null
+  },
+  {
+    "TagName": "Highly Confidential",
+    "Workload": "SharePoint",
+    "Summary": {
+      "TotalCount": 210,
+      "MorePagesAvailable": true,
+      "PageCookie": "fake-cookie",
+      "RecordsReturned": 1
+    },
+    "Error": null
+  },
+  {
+    "TagName": "Highly Confidential",
+    "Workload": "OneDrive",
+    "Summary": {
+      "TotalCount": 0,
+      "MorePagesAvailable": false,
+      "PageCookie": "fake-cookie",
+      "RecordsReturned": 0
+    },
+    "Error": null
+  },
+  {
+    "TagName": "Highly Confidential",
+    "Workload": "Teams",
+    "Summary": {
+      "TotalCount": 0,
+      "MorePagesAvailable": false,
+      "PageCookie": "fake-cookie",
+      "RecordsReturned": 0
+    },
+    "Error": null
+  },
+  {
+    "TagName": "Old Label (retired)",
+    "Workload": "Exchange",
+    "Summary": {
+      "TotalCount": 0,
+      "MorePagesAvailable": false,
+      "PageCookie": "fake-cookie",
+      "RecordsReturned": 0
+    },
+    "Error": null
+  },
+  {
+    "TagName": "Old Label (retired)",
+    "Workload": "SharePoint",
+    "Summary": {
+      "TotalCount": 1290,
+      "MorePagesAvailable": true,
+      "PageCookie": "fake-cookie",
+      "RecordsReturned": 1
+    },
+    "Error": null
+  },
+  {
+    "TagName": "Old Label (retired)",
+    "Workload": "OneDrive",
+    "Summary": null,
+    "Error": null
+  },
+  {
+    "TagName": "Old Label (retired)",
+    "Workload": "Teams",
+    "Summary": {
+      "TotalCount": 0,
+      "MorePagesAvailable": false,
+      "PageCookie": "fake-cookie",
+      "RecordsReturned": 0
+    },
+    "Error": null
+  },
+  {
+    "TagName": "Project Falcon",
+    "Workload": "Exchange",
+    "Summary": {
+      "TotalCount": 0,
+      "MorePagesAvailable": false,
+      "PageCookie": "fake-cookie",
+      "RecordsReturned": 0
+    },
+    "Error": null
+  },
+  {
+    "TagName": "Project Falcon",
+    "Workload": "SharePoint",
+    "Summary": {
+      "TotalCount": 38,
+      "MorePagesAvailable": true,
+      "PageCookie": "fake-cookie",
+      "RecordsReturned": 1
+    },
+    "Error": null
+  },
+  {
+    "TagName": "Project Falcon",
+    "Workload": "OneDrive",
+    "Summary": {
+      "TotalCount": 0,
+      "MorePagesAvailable": false,
+      "PageCookie": "fake-cookie",
+      "RecordsReturned": 0
+    },
+    "Error": null
+  },
+  {
+    "TagName": "Project Falcon",
+    "Workload": "Teams",
+    "Summary": null,
+    "Error": "The request was throttled. Try again later."
+  },
+  {
+    "TagName": "Public",
+    "Workload": "Exchange",
+    "Summary": {
+      "TotalCount": 1840,
+      "MorePagesAvailable": true,
+      "PageCookie": "fake-cookie",
+      "RecordsReturned": 1
+    },
+    "Error": null
+  },
+  {
+    "TagName": "Public",
+    "Workload": "SharePoint",
+    "Summary": {
+      "TotalCount": 9210,
+      "MorePagesAvailable": true,
+      "PageCookie": "fake-cookie",
+      "RecordsReturned": 1
+    },
+    "Error": null
+  },
+  {
+    "TagName": "Public",
+    "Workload": "OneDrive",
+    "Summary": {
+      "TotalCount": 3305,
+      "MorePagesAvailable": true,
+      "PageCookie": "fake-cookie",
+      "RecordsReturned": 1
+    },
+    "Error": null
+  },
+  {
+    "TagName": "Public",
+    "Workload": "Teams",
+    "Summary": {
+      "TotalCount": 120,
+      "MorePagesAvailable": true,
+      "PageCookie": "fake-cookie",
+      "RecordsReturned": 1
+    },
+    "Error": null
+  },
+  {
+    "TagName": "Trusted People",
+    "Workload": "Exchange",
+    "Summary": {
+      "TotalCount": 77,
+      "MorePagesAvailable": true,
+      "PageCookie": "fake-cookie",
+      "RecordsReturned": 1
+    },
+    "Error": null
+  },
+  {
+    "TagName": "Trusted People",
+    "Workload": "SharePoint",
+    "Summary": {
+      "TotalCount": 0,
+      "MorePagesAvailable": false,
+      "PageCookie": "fake-cookie",
+      "RecordsReturned": 0
+    },
+    "Error": null
+  },
+  {
+    "TagName": "Trusted People",
+    "Workload": "OneDrive",
+    "Summary": {
+      "TotalCount": 0,
+      "MorePagesAvailable": false,
+      "PageCookie": "fake-cookie",
+      "RecordsReturned": 0
+    },
+    "Error": null
+  },
+  {
+    "TagName": "Trusted People",
+    "Workload": "Teams",
+    "Summary": {
+      "TotalCount": 0,
+      "MorePagesAvailable": false,
+      "PageCookie": "fake-cookie",
+      "RecordsReturned": 0
+    },
+    "Error": null
+  },
+  {
+    "TagName": "7e57c0de-0000-4000-8000-000000000001",
+    "Workload": "Exchange",
+    "Summary": {
+      "TotalCount": 64,
+      "MorePagesAvailable": true,
+      "PageCookie": "fake-cookie",
+      "RecordsReturned": 1
+    },
+    "Error": null
+  },
+  {
+    "TagName": "7e57c0de-0000-4000-8000-000000000001",
+    "Workload": "SharePoint",
+    "Summary": {
+      "TotalCount": 0,
+      "MorePagesAvailable": false,
+      "PageCookie": "fake-cookie",
+      "RecordsReturned": 0
+    },
+    "Error": null
+  },
+  {
+    "TagName": "7e57c0de-0000-4000-8000-000000000001",
+    "Workload": "OneDrive",
+    "Summary": {
+      "TotalCount": 0,
+      "MorePagesAvailable": false,
+      "PageCookie": "fake-cookie",
+      "RecordsReturned": 0
+    },
+    "Error": null
+  },
+  {
+    "TagName": "7e57c0de-0000-4000-8000-000000000001",
+    "Workload": "Teams",
+    "Summary": {
+      "TotalCount": 0,
+      "MorePagesAvailable": false,
+      "PageCookie": "fake-cookie",
+      "RecordsReturned": 0
+    },
+    "Error": null
+  }
+]

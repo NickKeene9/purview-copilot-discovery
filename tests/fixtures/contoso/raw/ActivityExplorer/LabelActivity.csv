@@ -1,0 +1,8 @@
+"Timestamp","Activity","User","Workload","Label","LabelGuid","OldLabel","OldLabelGuid","IsExternalLabel","IsDirectEncryption"
+"2026-11-20T08:15:00Z","LabelApplied","megan.bowen@contoso.com","SharePoint","Confidential (7e57c0de-1abe-4000-8000-000000000005)","7e57c0de-1abe-4000-8000-000000000005","","","False","False"
+"2026-11-21T09:00:00Z","LabelChanged","alex.wilber@contoso.com","Exchange","General/Anyone (unrestricted) (7e57c0de-1abe-4000-8000-000000000003)","7e57c0de-1abe-4000-8000-000000000003","Highly Confidential (7e57c0de-1abe-4000-8000-000000000009)","7e57c0de-1abe-4000-8000-000000000009","False","False"
+"2026-11-22T10:30:00Z","LabelRemoved","megan.bowen@contoso.com","OneDrive","","","Confidential/All Employees (7e57c0de-1abe-4000-8000-000000000007)","7e57c0de-1abe-4000-8000-000000000007","False","False"
+"2026-11-23T11:00:00Z","LabelApplied","lynne.robbins@contoso.com","Exchange","External label (e7e7e7e7-0000-4000-8000-0000000000ff)","e7e7e7e7-0000-4000-8000-0000000000ff","","","True","False"
+"2026-11-24T12:00:00Z","LabelApplied","alex.wilber@contoso.com","Exchange","Direct encryption (7e57c0de-0000-4000-8000-000000000001)","7e57c0de-0000-4000-8000-000000000001","","","False","True"
+"2026-11-25T13:45:00Z","LabelApplied","Megan.Bowen@contoso.com","SharePoint","Confidential (7e57c0de-1abe-4000-8000-000000000005)","7e57c0de-1abe-4000-8000-000000000005","","","False","False"
+"2026-11-26T15:20:00Z","LabelApplied","lynne.robbins@contoso.com","Teams","Highly Confidential/Project Falcon (7e57c0de-1abe-4000-8000-000000000011)","7e57c0de-1abe-4000-8000-000000000011","","","False","False"

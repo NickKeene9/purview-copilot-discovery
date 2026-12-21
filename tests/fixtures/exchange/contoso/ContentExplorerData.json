@@ -1,0 +1,29 @@
+{
+  "_comment": "Fictional label item counts for the fake Export-ContentExplorerData. Keys are TagName|Workload. Missing keys count zero.",
+  "Counts": {
+    "Public|Exchange": 1840,
+    "Public|SharePoint": 9210,
+    "Public|OneDrive": 3305,
+    "Public|Teams": 120,
+    "General|Exchange": 15522,
+    "General|SharePoint": 48100,
+    "General|OneDrive": 20044,
+    "General|Teams": 950,
+    "Anyone (unrestricted)|SharePoint": 410,
+    "All Employees|Exchange": 2210,
+    "All Employees|SharePoint": 7300,
+    "Confidential|Exchange": 3120,
+    "Confidential|SharePoint": 5600,
+    "Trusted People|Exchange": 77,
+    "Highly Confidential|SharePoint": 210,
+    "Project Falcon|SharePoint": 38,
+    "Old Label (retired)|SharePoint": 1290,
+    "7e57c0de-0000-4000-8000-000000000001|Exchange": 64
+  },
+  "Errors": {
+    "Project Falcon|Teams": "The request was throttled. Try again later."
+  },
+  "Unparsed": [
+    "Old Label (retired)|OneDrive"
+  ]
+}

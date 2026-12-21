@@ -1,0 +1,256 @@
+[
+  {
+    "Name": "Public",
+    "DisplayName": "Public",
+    "Guid": "7e57c0de-1abe-4000-8000-000000000001",
+    "ImmutableId": "7e57c0de-1abe-4000-8000-000000000001",
+    "ParentId": null,
+    "Priority": 0,
+    "ContentType": "File, Email",
+    "Disabled": false,
+    "Mode": "Enforce",
+    "Settings": [
+      "[color, #2E7D32]",
+      "[isparent, False]"
+    ],
+    "LabelActions": [],
+    "Tooltip": "Fictional contoso label Public",
+    "Comment": "",
+    "LocaleSettings": [],
+    "WhenCreatedUTC": "2026-01-10T09:00:00Z"
+  },
+  {
+    "Name": "General",
+    "DisplayName": "General",
+    "Guid": "7e57c0de-1abe-4000-8000-000000000002",
+    "ImmutableId": "7e57c0de-1abe-4000-8000-000000000002",
+    "ParentId": null,
+    "Priority": 1,
+    "ContentType": "File, Email",
+    "Disabled": false,
+    "Mode": "Enforce",
+    "Settings": [
+      "[color, #2E7D32]",
+      "[isparent, True]"
+    ],
+    "LabelActions": [],
+    "Tooltip": "Fictional contoso label General",
+    "Comment": "",
+    "LocaleSettings": [],
+    "WhenCreatedUTC": "2026-01-10T09:00:00Z"
+  },
+  {
+    "Name": "General_Anyone",
+    "DisplayName": "Anyone (unrestricted)",
+    "Guid": "7e57c0de-1abe-4000-8000-000000000003",
+    "ImmutableId": "7e57c0de-1abe-4000-8000-000000000003",
+    "ParentId": "7e57c0de-1abe-4000-8000-000000000002",
+    "Priority": 2,
+    "ContentType": "File, Email",
+    "Disabled": false,
+    "Mode": "Enforce",
+    "Settings": [
+      "[color, #2E7D32]",
+      "[isparent, False]"
+    ],
+    "LabelActions": [],
+    "Tooltip": "Fictional contoso label Anyone (unrestricted)",
+    "Comment": "",
+    "LocaleSettings": [],
+    "WhenCreatedUTC": "2026-01-10T09:00:00Z"
+  },
+  {
+    "Name": "7e57c0de-1abe-4000-8000-000000000004",
+    "DisplayName": "All Employees",
+    "Guid": "7e57c0de-1abe-4000-8000-000000000004",
+    "ImmutableId": "7e57c0de-1abe-4000-8000-000000000004",
+    "ParentId": "7e57c0de-1abe-4000-8000-000000000002",
+    "Priority": 3,
+    "ContentType": "File, Email",
+    "Disabled": false,
+    "Mode": "Enforce",
+    "Settings": [
+      "[color, #2E7D32]",
+      "[isparent, False]"
+    ],
+    "LabelActions": [],
+    "Tooltip": "Fictional contoso label All Employees",
+    "Comment": "",
+    "LocaleSettings": [],
+    "WhenCreatedUTC": "2026-01-10T09:00:00Z"
+  },
+  {
+    "Name": "Confidential",
+    "DisplayName": "Confidential",
+    "Guid": "7e57c0de-1abe-4000-8000-000000000005",
+    "ImmutableId": "7e57c0de-1abe-4000-8000-000000000005",
+    "ParentId": null,
+    "Priority": 4,
+    "ContentType": "File, Email",
+    "Disabled": false,
+    "Mode": "Enforce",
+    "Settings": [
+      "[color, #2E7D32]",
+      "[isparent, True]"
+    ],
+    "LabelActions": [],
+    "Tooltip": "Fictional contoso label Confidential",
+    "Comment": "",
+    "LocaleSettings": [],
+    "WhenCreatedUTC": "2026-01-10T09:00:00Z"
+  },
+  {
+    "Name": "Confidential_Anyone",
+    "DisplayName": "Anyone (unrestricted)",
+    "Guid": "7e57c0de-1abe-4000-8000-000000000006",
+    "ImmutableId": "7e57c0de-1abe-4000-8000-000000000006",
+    "ParentId": "7e57c0de-1abe-4000-8000-000000000005",
+    "Priority": 5,
+    "ContentType": "File, Email",
+    "Disabled": false,
+    "Mode": "Enforce",
+    "Settings": [
+      "[color, #2E7D32]",
+      "[isparent, False]"
+    ],
+    "LabelActions": [
+      "{\"Type\":\"applycontentmarkingheader\",\"SubType\":null,\"Settings\":[{\"Key\":\"disabled\",\"Value\":\"false\"},{\"Key\":\"fontsize\",\"Value\":\"10\"},{\"Key\":\"fontcolor\",\"Value\":\"#000000\"},{\"Key\":\"alignment\",\"Value\":\"Center\"},{\"Key\":\"placement\",\"Value\":\"Header\"},{\"Key\":\"text\",\"Value\":\"CONFIDENTIAL\"}]}"
+    ],
+    "Tooltip": "Fictional contoso label Anyone (unrestricted)",
+    "Comment": "",
+    "LocaleSettings": [],
+    "WhenCreatedUTC": "2026-01-10T09:00:00Z"
+  },
+  {
+    "Name": "Confidential_AllEmployees",
+    "DisplayName": "All Employees",
+    "Guid": "7e57c0de-1abe-4000-8000-000000000007",
+    "ImmutableId": "7e57c0de-1abe-4000-8000-000000000007",
+    "ParentId": "7e57c0de-1abe-4000-8000-000000000005",
+    "Priority": 6,
+    "ContentType": "File, Email",
+    "Disabled": false,
+    "Mode": "Enforce",
+    "Settings": [
+      "[color, #2E7D32]",
+      "[isparent, False]"
+    ],
+    "LabelActions": [
+      "{\"Type\":\"encrypt\",\"SubType\":null,\"Settings\":[{\"Key\":\"disabled\",\"Value\":\"false\"},{\"Key\":\"protectiontype\",\"Value\":\"template\"},{\"Key\":\"templateid\",\"Value\":\"7e57c0de-7e00-4000-8000-000000000007\"},{\"Key\":\"templatearchived\",\"Value\":\"false\"},{\"Key\":\"contentexpiredondateindaysornever\",\"Value\":\"Never\"},{\"Key\":\"offlineaccessdays\",\"Value\":\"-1\"},{\"Key\":\"rightsdefinitions\",\"Value\":\"[{\\\"Identity\\\":\\\"contoso.com\\\",\\\"Rights\\\":\\\"VIEW,VIEWRIGHTSDATA,DOCEDIT,EDIT,PRINT,EXTRACT,REPLY,REPLYALL,FORWARD,OBJMODEL\\\"}]\"}]}",
+      "{\"Type\":\"applycontentmarkingheader\",\"SubType\":null,\"Settings\":[{\"Key\":\"disabled\",\"Value\":\"false\"},{\"Key\":\"fontsize\",\"Value\":\"10\"},{\"Key\":\"fontcolor\",\"Value\":\"#000000\"},{\"Key\":\"alignment\",\"Value\":\"Center\"},{\"Key\":\"placement\",\"Value\":\"Header\"},{\"Key\":\"text\",\"Value\":\"CONFIDENTIAL\"}]}",
+      "{\"Type\":\"applycontentmarkingfooter\",\"SubType\":null,\"Settings\":[{\"Key\":\"disabled\",\"Value\":\"false\"},{\"Key\":\"fontsize\",\"Value\":\"8\"},{\"Key\":\"fontcolor\",\"Value\":\"#000000\"},{\"Key\":\"alignment\",\"Value\":\"Left\"},{\"Key\":\"placement\",\"Value\":\"Footer\"},{\"Key\":\"text\",\"Value\":\"Contoso Confidential\"}]}"
+    ],
+    "Tooltip": "Fictional contoso label All Employees",
+    "Comment": "",
+    "LocaleSettings": [],
+    "WhenCreatedUTC": "2026-01-10T09:00:00Z"
+  },
+  {
+    "Name": "Confidential_TrustedPeople",
+    "DisplayName": "Trusted People",
+    "Guid": "7e57c0de-1abe-4000-8000-000000000008",
+    "ImmutableId": "7e57c0de-1abe-4000-8000-000000000008",
+    "ParentId": "7e57c0de-1abe-4000-8000-000000000005",
+    "Priority": 7,
+    "ContentType": "File, Email",
+    "Disabled": false,
+    "Mode": "Enforce",
+    "Settings": [
+      "[color, #2E7D32]",
+      "[isparent, False]"
+    ],
+    "LabelActions": [
+      "{\"Type\":\"encrypt\",\"SubType\":null,\"Settings\":[{\"Key\":\"disabled\",\"Value\":\"false\"},{\"Key\":\"protectiontype\",\"Value\":\"userdefined\"},{\"Key\":\"promptuser\",\"Value\":\"true\"},{\"Key\":\"donotforward\",\"Value\":\"false\"}]}"
+    ],
+    "Tooltip": "Fictional contoso label Trusted People",
+    "Comment": "",
+    "LocaleSettings": [],
+    "WhenCreatedUTC": "2026-01-10T09:00:00Z"
+  },
+  {
+    "Name": "HighlyConfidential",
+    "DisplayName": "Highly Confidential",
+    "Guid": "7e57c0de-1abe-4000-8000-000000000009",
+    "ImmutableId": "7e57c0de-1a1d-4000-8000-000000000009",
+    "ParentId": null,
+    "Priority": 8,
+    "ContentType": "File, Email",
+    "Disabled": false,
+    "Mode": "Enforce",
+    "Settings": [
+      "[color, #2E7D32]",
+      "[isparent, True]"
+    ],
+    "LabelActions": [],
+    "Tooltip": "Fictional contoso label Highly Confidential",
+    "Comment": "",
+    "LocaleSettings": [],
+    "WhenCreatedUTC": "2026-01-10T09:00:00Z"
+  },
+  {
+    "Name": "HighlyConfidential_AllEmployees",
+    "DisplayName": "All Employees",
+    "Guid": "7e57c0de-1abe-4000-8000-000000000010",
+    "ImmutableId": "7e57c0de-1a1d-4000-8000-000000000010",
+    "ParentId": "7e57c0de-1a1d-4000-8000-000000000009",
+    "Priority": 9,
+    "ContentType": "File, Email",
+    "Disabled": false,
+    "Mode": "Enforce",
+    "Settings": [
+      "[color, #2E7D32]",
+      "[isparent, False]"
+    ],
+    "LabelActions": [
+      "{\"Type\":\"encrypt\",\"SubType\":null,\"Settings\":[{\"Key\":\"disabled\",\"Value\":\"false\"},{\"Key\":\"protectiontype\",\"Value\":\"template\"},{\"Key\":\"templateid\",\"Value\":\"\"},{\"Key\":\"templatearchived\",\"Value\":\"false\"},{\"Key\":\"contentexpiredondateindaysornever\",\"Value\":\"Never\"},{\"Key\":\"offlineaccessdays\",\"Value\":\"-1\"},{\"Key\":\"rightsdefinitions\",\"Value\":\"[{\\\"Identity\\\":\\\"megan.bowen@contoso.com\\\",\\\"Rights\\\":\\\"OWNER\\\"},{\\\"Identity\\\":\\\"alex.wilber@contoso.com\\\",\\\"Rights\\\":\\\"VIEW,VIEWRIGHTSDATA,DOCEDIT,EDIT,PRINT,EXTRACT,REPLY,REPLYALL,FORWARD,OBJMODEL\\\"},{\\\"Identity\\\":\\\"IPC_USER_ID_OWNER\\\",\\\"Rights\\\":\\\"OWNER\\\"}]\"}]}",
+      "{\"Type\":\"applycontentmarkingheader\",\"SubType\":null,\"Settings\":[{\"Key\":\"disabled\",\"Value\":\"false\"},{\"Key\":\"fontsize\",\"Value\":\"10\"},{\"Key\":\"fontcolor\",\"Value\":\"#000000\"},{\"Key\":\"alignment\",\"Value\":\"Center\"},{\"Key\":\"placement\",\"Value\":\"Header\"},{\"Key\":\"text\",\"Value\":\"HIGHLY CONFIDENTIAL\"}]}"
+    ],
+    "Tooltip": "Fictional contoso label All Employees",
+    "Comment": "",
+    "LocaleSettings": [],
+    "WhenCreatedUTC": "2026-01-10T09:00:00Z"
+  },
+  {
+    "Name": "HC_ProjectFalcon",
+    "DisplayName": "Project Falcon",
+    "Guid": "7e57c0de-1abe-4000-8000-000000000011",
+    "ImmutableId": "7e57c0de-1abe-4000-8000-000000000011",
+    "ParentId": "7e57c0de-1a1d-4000-8000-000000000009",
+    "Priority": 10,
+    "ContentType": "File, Email",
+    "Disabled": false,
+    "Mode": "Enforce",
+    "Settings": [
+      "[color, #2E7D32]",
+      "[isparent, False]"
+    ],
+    "LabelActions": [
+      "{\"Type\":\"encrypt\",\"SubType\":null,\"Settings\":[{\"Key\":\"disabled\",\"Value\":\"false\"},{\"Key\":\"protectiontype\",\"Value\":\"template\"},{\"Key\":\"templateid\",\"Value\":\"\"},{\"Key\":\"templatearchived\",\"Value\":\"false\"},{\"Key\":\"contentexpiredondateindaysornever\",\"Value\":\"30\"},{\"Key\":\"offlineaccessdays\",\"Value\":\"7\"},{\"Key\":\"rightsdefinitions\",\"Value\":\"[{\\\"Identity\\\":\\\"hc-falcon@contoso.com\\\",\\\"Rights\\\":\\\"VIEW,VIEWRIGHTSDATA,DOCEDIT,EDIT,PRINT,EXTRACT,REPLY,REPLYALL,FORWARD,OBJMODEL\\\"}]\"}]}",
+      "{\"Type\":\"applywatermarking\",\"SubType\":null,\"Settings\":[{\"Key\":\"disabled\",\"Value\":\"false\"},{\"Key\":\"fontsize\",\"Value\":\"40\"},{\"Key\":\"layout\",\"Value\":\"Diagonal\"},{\"Key\":\"fontcolor\",\"Value\":\"#C0C0C0\"},{\"Key\":\"text\",\"Value\":\"HIGHLY CONFIDENTIAL: PROJECT FALCON\"}]}"
+    ],
+    "Tooltip": "Fictional contoso label Project Falcon",
+    "Comment": "",
+    "LocaleSettings": [],
+    "WhenCreatedUTC": "2026-01-10T09:00:00Z"
+  },
+  {
+    "Name": "OldLabel",
+    "DisplayName": "Old Label (retired)",
+    "Guid": "7e57c0de-1abe-4000-8000-000000000012",
+    "ImmutableId": "7e57c0de-1abe-4000-8000-000000000012",
+    "ParentId": null,
+    "Priority": 11,
+    "ContentType": "File, Email",
+    "Disabled": true,
+    "Mode": "Enforce",
+    "Settings": [
+      "[color, #2E7D32]",
+      "[isparent, False]"
+    ],
+    "LabelActions": [],
+    "Tooltip": "Fictional contoso label Old Label (retired)",
+    "Comment": "",
+    "LocaleSettings": [],
+    "WhenCreatedUTC": "2026-01-10T09:00:00Z"
+  }
+]

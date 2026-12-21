@@ -2,7 +2,7 @@
 
 Read-only PowerShell discovery for Microsoft Purview, SharePoint Online, Exchange Online, and Entra ID.
 
-> Status: under construction (v0.1.0). Phases 1 to 7 are built: guardrail tests, the shared library and orchestrator, the Licensing (Graph), Purview (Exchange Online and IPPS), and SharePoint Online collectors, the findings engine (`Findings.md`, `Findings.csv`), and packaging (`Summary.md`, `Summary.csv`, `ManualSteps.md`, `RunManifest.json`, `Hashes.csv`, and `-Zip`). The optional ContentExplorer and ActivityExplorer collectors are not written yet.
+> Status: under construction (v0.1.0). Phases 1 to 8 are built: guardrail tests, the shared library and orchestrator, the Licensing (Graph), Purview (Exchange Online and IPPS), and SharePoint Online collectors, the findings engine (`Findings.md`, `Findings.csv`), packaging (`Summary.md`, `Summary.csv`, `ManualSteps.md`, `RunManifest.json`, `Hashes.csv`, and `-Zip`), and the optional, experimental ContentExplorer and ActivityExplorer collectors (`-IncludeContentExplorer`, `-IncludeActivityExplorer`). Documentation is not finished yet.
 
 ## What it will do
 

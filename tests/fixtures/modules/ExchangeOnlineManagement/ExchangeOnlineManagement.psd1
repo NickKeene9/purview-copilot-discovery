@@ -11,7 +11,8 @@
         'Get-AdminAuditLogConfig', 'Get-IRMConfiguration', 'Get-DistributionGroup', 'Get-DistributionGroupMember',
         'Get-Label', 'Get-LabelPolicy', 'Get-DlpCompliancePolicy', 'Get-DlpComplianceRule',
         'Get-AutoSensitivityLabelPolicy', 'Get-AutoSensitivityLabelRule', 'Get-DlpSensitiveInformationType',
-        'Get-RetentionCompliancePolicy', 'Get-RetentionComplianceRule'
+        'Get-RetentionCompliancePolicy', 'Get-RetentionComplianceRule',
+        'Export-ContentExplorerData', 'Export-ActivityExplorerData'
     )
     CmdletsToExport   = @()
     VariablesToExport = @()
