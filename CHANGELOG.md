@@ -8,6 +8,9 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- `collectors/SharePoint.ps1` and `lib/SharePoint.psm1`: SharePoint Online collector (`Connect-SPOService`, `Get-SPOTenant`, `Get-SPOSite -Limit All -Detailed`, with `-IncludePersonalSite $true` only when `-IncludeOneDrive` is set). Writes `SPOTenant.csv` (missing tenant properties are listed in `MissingProperties` instead of failing), `SPOTenant_Full.json`, `SPOSites.csv`, `SPOSites_Full.json`, and `SPOSites_Summary.csv` (totals, then counts by template and by sharing capability). Site labels are resolved to `Path (guid)` from the run's `raw/Purview/Labels_Full.json`; without it, the GUID is kept and a warning is shown. `-BrowserAuth` adds `-UseSystemBrowser $true` when the module has it.
+- Contoso SharePoint fixtures: cmdlet output in `tests/fixtures/sharepoint/contoso`, expected output in `tests/fixtures/contoso/raw/SharePoint` (with OneDrive) and `tests/fixtures/sharepoint/expected-no-onedrive`, and a fake `Microsoft.Online.SharePoint.PowerShell` module in `tests/fixtures/modules`.
+- `tests/SharePoint.Tests.ps1`: unit tests, collector runs against the fake module, failure handling, and one orchestrator run with `-ResumeFolder` and `-IncludeOneDrive`.
 - `collectors/Purview.ps1` and `lib/Purview.psm1`: Exchange Online and IPPS collector (Get cmdlets only, one process, Exchange reads before the IPPS sign-in). Writes every Purview file in CLAUDE.md, each with a `_Full.json` raw export. Parses LabelActions, policy Settings, and DLP conditions in every form seen so far, resolves every label reference to `Path (guid)` (by Guid, ImmutableId, or unique name; ambiguous names are reported, not guessed), flags `IPC_USER_ID_OWNER` entries, and finds DLP rule label references by searching each serialized rule for every label Guid and ImmutableId. If one sign-in fails, the other session still runs.
 - `Write-DataPointResult` in `lib/Common.psm1`, for sign-in steps and skipped data points.
 - Contoso Purview fixtures: cmdlet output in `tests/fixtures/exchange/contoso` (including duplicate sub-label names under different parents), expected output in `tests/fixtures/contoso/raw/Purview`, and a fake `ExchangeOnlineManagement` module in `tests/fixtures/modules`.
@@ -27,6 +30,8 @@ All notable changes to this project are recorded here. The format follows
 
 ### Changed
 
+- `ConvertTo-BoolValue`, `ConvertTo-TextValue`, and `ConvertTo-DateText` moved from `lib/Purview.psm1` to `lib/Common.psm1`, so the SharePoint collector can use them.
+- Golden file tests compare JSON files after a parse and a compact rewrite, because Windows PowerShell 5.1 and PowerShell 7 indent `ConvertTo-Json` output differently.
 - Read-only scanner: a command with forbidden parameters (Connect-IPPSSession) may not be splatted, because splatting would hide them.
 - `Save-Csv`: `-Columns` sets the order and the empty-file header, and columns not in the list are kept after it.
 - Read-only scanner: a constrained command such as `Invoke-MgGraphRequest` may be named in a string (mocks, log records). Its calls are still checked against the constraint.

@@ -60,8 +60,12 @@ BeforeAll {
     }
 
     function Get-NormalizedText {
+        # JSON is compared after a parse and a compact rewrite, because Windows PowerShell 5.1
+        # and PowerShell 7 indent ConvertTo-Json output differently.
         param([string]$Path)
-        ([System.IO.File]::ReadAllText($Path)).TrimStart([char]0xFEFF) -replace "`r`n", "`n"
+        $text = ([System.IO.File]::ReadAllText($Path)).TrimStart([char]0xFEFF) -replace "`r`n", "`n"
+        if ($Path -like '*.json') { $text = ConvertTo-Json -InputObject @($text | ConvertFrom-Json) -Depth 20 -Compress }
+        $text
     }
 
     function Get-TestLabel {

@@ -1,0 +1,28 @@
+[
+  {
+    "SharingCapability": "ExternalUserAndGuestSharing",
+    "OneDriveSharingCapability": "ExternalUserAndGuestSharing",
+    "DefaultSharingLinkType": "AnonymousAccess",
+    "DefaultLinkPermission": "Edit",
+    "RequireAnonymousLinksExpireInDays": 60,
+    "FileAnonymousLinkType": "Edit",
+    "FolderAnonymousLinkType": "Edit",
+    "ExternalUserExpirationRequired": false,
+    "ExternalUserExpireInDays": 60,
+    "PreventExternalUsersFromResharing": false,
+    "ShowEveryoneClaim": false,
+    "ShowEveryoneExceptExternalUsersClaim": true,
+    "ShowAllUsersClaim": false,
+    "ConditionalAccessPolicy": "AllowFullAccess",
+    "EnableAIPIntegration": false,
+    "EnableSensitivityLabelforPDF": false,
+    "SharingDomainRestrictionMode": "None",
+    "SharingAllowedDomainList": null,
+    "SharingBlockedDomainList": null,
+    "EmailAttestationRequired": false,
+    "EmailAttestationReAuthDays": 30,
+    "OrphanedPersonalSitesRetentionPeriod": 30,
+    "StorageQuota": 1048576,
+    "DisableCustomAppAuthentication": true
+  }
+]

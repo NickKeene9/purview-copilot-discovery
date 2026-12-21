@@ -193,6 +193,73 @@ function ConvertTo-UtcDateTime {
     return $null
 }
 
+function ConvertTo-BoolValue {
+    <#
+    .SYNOPSIS
+        Converts true/false in any of the forms Purview returns to a boolean, or null.
+    .PARAMETER Value
+        A boolean, a 'true'/'false' string in any case, or a number.
+    .EXAMPLE
+        ConvertTo-BoolValue -Value 'False'
+    #>
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param(
+        [AllowNull()][object]$Value
+    )
+    if ($null -eq $Value) { return $null }
+    if ($Value -is [bool]) { return $Value }
+    $text = ([string]$Value).Trim()
+    if ($text -eq '') { return $null }
+    if ($text -ieq 'true') { return $true }
+    if ($text -ieq 'false') { return $false }
+    $number = 0
+    if ([int]::TryParse($text, [ref]$number)) { return ($number -ne 0) }
+    return $null
+}
+
+function ConvertTo-TextValue {
+    <#
+    .SYNOPSIS
+        Returns a value as one line of text. Lists are joined with '; '.
+    .PARAMETER Value
+        Any value.
+    .EXAMPLE
+        ConvertTo-TextValue -Value $rule.NotifyUser
+    #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    param(
+        [AllowNull()][object]$Value
+    )
+    if ($null -eq $Value) { return '' }
+    return [string](ConvertTo-FlatValue -Value $Value)
+}
+
+function ConvertTo-DateText {
+    <#
+    .SYNOPSIS
+        Formats a date as UTC 'yyyy-MM-ddTHH:mm:ssZ', whether it arrives as a DateTime or a string.
+    .DESCRIPTION
+        Windows PowerShell 5.1 leaves ISO date strings from JSON as strings, and PowerShell 7
+        turns them into DateTime, so both are normalized to one form. Text that is not a
+        date is returned as it is.
+    .PARAMETER Value
+        DateTime or date string.
+    .EXAMPLE
+        ConvertTo-DateText -Value $policy.WhenCreatedUTC
+    #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    param(
+        [AllowNull()][object]$Value
+    )
+    if ($null -eq $Value) { return '' }
+    $date = ConvertTo-UtcDateTime -Value $Value
+    if ($null -eq $date) { return [string]$Value }
+    return $date.ToString('yyyy-MM-ddTHH:mm:ssZ', [System.Globalization.CultureInfo]::InvariantCulture)
+}
+
 function Get-FullPath {
     <#
     .SYNOPSIS
@@ -1105,6 +1172,9 @@ Export-ModuleMember -Function @(
     'ConvertTo-UtcDateTime',
     'Get-FullPath',
     'Get-PropertyValue',
+    'ConvertTo-BoolValue',
+    'ConvertTo-TextValue',
+    'ConvertTo-DateText',
     'ConvertTo-FlatValue',
     'ConvertTo-FlatObject',
     'Save-Csv',
