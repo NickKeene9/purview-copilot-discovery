@@ -1,0 +1,173 @@
+[
+  {
+    "Name": "Credit card numbers shared outside",
+    "Guid": "7e57c0de-d200-4000-8000-000000000001",
+    "ParentPolicyName": "U.S. Financial Data",
+    "Disabled": false,
+    "Priority": 0,
+    "ContentContainsSensitiveInformation": [
+      {
+        "name": "Credit Card Number",
+        "id": "7e57c0de-5170-4000-8000-000000000001",
+        "mincount": "1",
+        "maxcount": "-1",
+        "confidencelevel": "High"
+      }
+    ],
+    "AdvancedRule": null,
+    "AccessScope": "NotInOrganization",
+    "BlockAccess": true,
+    "BlockAccessScope": "All",
+    "NotifyUser": [
+      "Owner",
+      "SiteAdmin"
+    ],
+    "NotifyPolicyTipCustomText": "This item contains card numbers and cannot be shared outside Contoso.",
+    "GenerateIncidentReport": [
+      "SiteAdmin"
+    ],
+    "IncidentReportContent": [
+      "All"
+    ],
+    "ReportSeverityLevel": "High",
+    "NotifyAllowOverride": [
+      "WithJustification"
+    ],
+    "RestrictAccess": null,
+    "GenerateAlert": [
+      "SiteAdmin"
+    ]
+  },
+  {
+    "Name": "Bank account details",
+    "Guid": "7e57c0de-d200-4000-8000-000000000002",
+    "ParentPolicyName": "U.S. Financial Data",
+    "Disabled": false,
+    "Priority": 1,
+    "ContentContainsSensitiveInformation": [
+      {
+        "operator": "Or",
+        "groups": [
+          {
+            "name": "Default",
+            "operator": "Or",
+            "sensitivetypes": [
+              {
+                "name": "ABA Routing Number",
+                "id": "7e57c0de-5170-4000-8000-000000000002",
+                "mincount": 1,
+                "maxcount": 9,
+                "confidencelevel": "Medium"
+              },
+              {
+                "name": "U.S. Bank Account Number",
+                "id": "7e57c0de-5170-4000-8000-000000000003",
+                "mincount": 1,
+                "maxcount": 9,
+                "confidencelevel": "Medium"
+              }
+            ],
+            "labels": []
+          }
+        ]
+      }
+    ],
+    "AdvancedRule": null,
+    "AccessScope": "NotInOrganization",
+    "BlockAccess": false,
+    "BlockAccessScope": null,
+    "NotifyUser": [
+      "Owner"
+    ],
+    "NotifyPolicyTipCustomText": null,
+    "GenerateIncidentReport": [
+      "SiteAdmin"
+    ],
+    "IncidentReportContent": [
+      "Title",
+      "Severity",
+      "Service"
+    ],
+    "ReportSeverityLevel": "Medium",
+    "NotifyAllowOverride": [],
+    "RestrictAccess": null,
+    "GenerateAlert": []
+  },
+  {
+    "Name": "Confidential label in Teams",
+    "Guid": "7e57c0de-d200-4000-8000-000000000003",
+    "ParentPolicyName": "Contoso Confidential label protection",
+    "Disabled": false,
+    "Priority": 0,
+    "ContentContainsSensitiveInformation": null,
+    "AdvancedRule": "{\"Version\":\"1.0\",\"Condition\":{\"Operator\":\"And\",\"SubConditions\":[{\"ConditionName\":\"ContentContainsSensitiveInformation\",\"Value\":[{\"groups\":[{\"Operator\":\"Or\",\"labels\":[{\"name\":\"7e57c0de-1abe-4000-8000-000000000007\",\"id\":\"7e57c0de-1abe-4000-8000-000000000007\",\"type\":\"Sensitivity\"}],\"name\":\"Default\",\"sensitivetypes\":[{\"name\":\"Contoso Project Code\",\"id\":\"7e57c0de-5170-4000-8000-000000000099\",\"mincount\":1,\"maxcount\":-1,\"confidencelevel\":\"High\"}]}],\"operator\":\"Or\"}]}]}}",
+    "AccessScope": "NotInOrganization",
+    "BlockAccess": false,
+    "BlockAccessScope": null,
+    "NotifyUser": [
+      "LastModifier"
+    ],
+    "NotifyPolicyTipCustomText": null,
+    "GenerateIncidentReport": [],
+    "IncidentReportContent": [],
+    "ReportSeverityLevel": "Medium",
+    "NotifyAllowOverride": [],
+    "RestrictAccess": null,
+    "GenerateAlert": []
+  },
+  {
+    "Name": "Block Copilot processing of Highly Confidential",
+    "Guid": "7e57c0de-d200-4000-8000-000000000004",
+    "ParentPolicyName": "Copilot: Highly Confidential",
+    "Disabled": false,
+    "Priority": 0,
+    "ContentContainsSensitiveInformation": null,
+    "AdvancedRule": "{\"Version\":\"1.0\",\"Condition\":{\"Operator\":\"And\",\"SubConditions\":[{\"ConditionName\":\"ContentContainsSensitiveInformation\",\"Value\":[{\"groups\":[{\"Operator\":\"Or\",\"labels\":[{\"name\":\"7e57c0de-1a1d-4000-8000-000000000010\",\"id\":\"7e57c0de-1a1d-4000-8000-000000000010\",\"type\":\"Sensitivity\"}],\"name\":\"Default\"}],\"operator\":\"Or\"}]}]}}",
+    "AccessScope": null,
+    "BlockAccess": false,
+    "BlockAccessScope": null,
+    "NotifyUser": [],
+    "NotifyPolicyTipCustomText": null,
+    "GenerateIncidentReport": [],
+    "IncidentReportContent": [],
+    "ReportSeverityLevel": "High",
+    "NotifyAllowOverride": [],
+    "RestrictAccess": [
+      {
+        "setting": "ExcludeContentProcessing",
+        "value": "Block"
+      }
+    ],
+    "GenerateAlert": []
+  },
+  {
+    "Name": "Old test rule",
+    "Guid": "7e57c0de-d200-4000-8000-000000000005",
+    "ParentPolicyName": "U.S. Financial Data",
+    "Disabled": true,
+    "Priority": 2,
+    "ContentContainsSensitiveInformation": [
+      {
+        "name": "Credit Card Number",
+        "id": "7e57c0de-5170-4000-8000-000000000001",
+        "mincount": "10",
+        "maxcount": "-1",
+        "confidencelevel": "Low"
+      }
+    ],
+    "AdvancedRule": null,
+    "AccessScope": "NotInOrganization",
+    "BlockAccess": false,
+    "BlockAccessScope": null,
+    "NotifyUser": [],
+    "NotifyPolicyTipCustomText": null,
+    "GenerateIncidentReport": [],
+    "IncidentReportContent": [
+      "MatchedItem"
+    ],
+    "ReportSeverityLevel": "Low",
+    "NotifyAllowOverride": [],
+    "RestrictAccess": null,
+    "GenerateAlert": []
+  }
+]

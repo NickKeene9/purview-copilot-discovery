@@ -1,0 +1,29 @@
+[
+  {
+    "Name": "Credit Card Number",
+    "Id": "7e57c0de-5170-4000-8000-000000000001",
+    "Publisher": "Microsoft Corporation",
+    "Type": "Entity",
+    "RecommendedConfidence": 85,
+    "RulePackId": "7e57c0de-5100-4000-8000-000000000001",
+    "Description": "Detects credit card numbers."
+  },
+  {
+    "Name": "ABA Routing Number",
+    "Id": "7e57c0de-5170-4000-8000-000000000002",
+    "Publisher": "Microsoft Corporation",
+    "Type": "Entity",
+    "RecommendedConfidence": 75,
+    "RulePackId": "7e57c0de-5100-4000-8000-000000000001",
+    "Description": "Detects routing numbers."
+  },
+  {
+    "Name": "Contoso Project Code",
+    "Id": "7e57c0de-5170-4000-8000-000000000099",
+    "Publisher": "Contoso Ltd",
+    "Type": "Entity",
+    "RecommendedConfidence": 85,
+    "RulePackId": "7e57c0de-5100-4000-8000-000000000099",
+    "Description": "Matches CPC- followed by six digits."
+  }
+]

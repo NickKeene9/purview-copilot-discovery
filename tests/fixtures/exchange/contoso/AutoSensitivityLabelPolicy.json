@@ -1,0 +1,28 @@
+[
+  {
+    "Name": "Auto-label card numbers",
+    "Guid": "7e57c0de-a100-4000-8000-000000000001",
+    "Mode": "TestWithoutNotifications",
+    "Enabled": true,
+    "Priority": 0,
+    "Workload": "SharePoint, OneDriveForBusiness",
+    "ApplySensitivityLabel": "7e57c0de-1abe-4000-8000-000000000007",
+    "ExchangeLocation": [],
+    "SharePointLocation": [
+      {
+        "Name": "All",
+        "DisplayName": "All",
+        "Type": "Unknown"
+      }
+    ],
+    "OneDriveLocation": [
+      {
+        "Name": "All",
+        "DisplayName": "All",
+        "Type": "Unknown"
+      }
+    ],
+    "SharePointLocationException": [],
+    "OneDriveLocationException": []
+  }
+]

@@ -1,0 +1,30 @@
+[
+  {
+    "Name": "Mailbox retention 7 years rule",
+    "Guid": "7e57c0de-e200-4000-8000-000000000001",
+    "Policy": "7e57c0de-e100-4000-8000-000000000001",
+    "Mode": "Enforce",
+    "Disabled": false,
+    "Workload": "Exchange",
+    "RetentionDuration": "2555",
+    "RetentionDurationDisplayHint": "Days",
+    "RetentionComplianceAction": "KeepAndDelete",
+    "ExpirationDateOption": "CreationAgeInDays",
+    "ApplyComplianceTag": null,
+    "PublishComplianceTag": null
+  },
+  {
+    "Name": "Teams chats 1 year rule",
+    "Guid": "7e57c0de-e200-4000-8000-000000000002",
+    "Policy": "7e57c0de-e100-4000-8000-000000000002",
+    "Mode": "Enforce",
+    "Disabled": false,
+    "Workload": "Skype",
+    "RetentionDuration": "365",
+    "RetentionDurationDisplayHint": "Days",
+    "RetentionComplianceAction": "Delete",
+    "ExpirationDateOption": "CreationAgeInDays",
+    "ApplyComplianceTag": null,
+    "PublishComplianceTag": null
+  }
+]

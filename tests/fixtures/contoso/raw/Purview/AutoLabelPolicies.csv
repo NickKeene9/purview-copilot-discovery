@@ -1,0 +1,2 @@
+"Name","Guid","Mode","Enabled","Workload","Priority","LabelApplied","ExchangeLocation","OneDriveLocation","OneDriveLocationException","SharePointLocation","SharePointLocationException"
+"Auto-label card numbers","7e57c0de-a100-4000-8000-000000000001","TestWithoutNotifications","True","SharePoint, OneDriveForBusiness","0","Confidential/All Employees (7e57c0de-1abe-4000-8000-000000000007)","","All","","All",""

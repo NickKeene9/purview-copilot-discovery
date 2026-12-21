@@ -1,0 +1,10 @@
+[
+  {
+    "Identity": "ControlPoint Configuration",
+    "AzureRMSLicensingEnabled": true,
+    "SimplifiedClientAccessEnabled": false,
+    "DecryptAttachmentsForEncryptOnly": false,
+    "InternalLicensingEnabled": true,
+    "JournalReportDecryptionEnabled": true
+  }
+]

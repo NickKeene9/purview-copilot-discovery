@@ -1,0 +1,2 @@
+"Name","Id","Publisher","Type","RecommendedConfidence","RulePackId","Description"
+"Contoso Project Code","7e57c0de-5170-4000-8000-000000000099","Contoso Ltd","Entity","85","7e57c0de-5100-4000-8000-000000000099","Matches CPC- followed by six digits."

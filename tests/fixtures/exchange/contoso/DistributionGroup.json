@@ -1,0 +1,43 @@
+[
+  {
+    "Name": "Project Falcon HC",
+    "DisplayName": "Project Falcon HC",
+    "PrimarySmtpAddress": "hc-falcon@contoso.com",
+    "ExternalDirectoryObjectId": "7e57c0de-6000-4000-8000-000000000101",
+    "Guid": "7e57c0de-6100-4000-8000-000000000101",
+    "RecipientTypeDetails": "MailUniversalSecurityGroup",
+    "HiddenFromAddressListsEnabled": true,
+    "MemberJoinRestriction": "Closed",
+    "ManagedBy": [
+      "Megan Bowen"
+    ],
+    "WhenCreatedUTC": "2026-02-01T09:00:00Z"
+  },
+  {
+    "Name": "Finance Leadership",
+    "DisplayName": "Finance Leadership",
+    "PrimarySmtpAddress": "finance-leaders@contoso.com",
+    "ExternalDirectoryObjectId": "7e57c0de-6000-4000-8000-000000000102",
+    "Guid": "7e57c0de-6100-4000-8000-000000000102",
+    "RecipientTypeDetails": "MailUniversalSecurityGroup",
+    "HiddenFromAddressListsEnabled": false,
+    "MemberJoinRestriction": "ApprovalRequired",
+    "ManagedBy": [
+      "Lee Gu",
+      "Megan Bowen"
+    ],
+    "WhenCreatedUTC": "2026-02-02T09:00:00Z"
+  },
+  {
+    "Name": "Retired Group",
+    "DisplayName": "Retired Group",
+    "PrimarySmtpAddress": "retired@contoso.com",
+    "ExternalDirectoryObjectId": "7e57c0de-6000-4000-8000-000000000103",
+    "Guid": "7e57c0de-6100-4000-8000-000000000103",
+    "RecipientTypeDetails": "MailUniversalSecurityGroup",
+    "HiddenFromAddressListsEnabled": true,
+    "MemberJoinRestriction": "Closed",
+    "ManagedBy": [],
+    "WhenCreatedUTC": "2026-02-03T09:00:00Z"
+  }
+]

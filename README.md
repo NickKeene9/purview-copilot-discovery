@@ -2,7 +2,7 @@
 
 Read-only PowerShell discovery for Microsoft Purview, SharePoint Online, Exchange Online, and Entra ID.
 
-> Status: under construction (v0.1.0). Phases 1 to 3 are built: guardrail tests, the shared library and orchestrator, and the Licensing (Graph) collector. The Purview and SharePoint collectors, findings, and packaging are not written yet.
+> Status: under construction (v0.1.0). Phases 1 to 4 are built: guardrail tests, the shared library and orchestrator, and the Licensing (Graph) and Purview (Exchange Online and IPPS) collectors. The SharePoint collector, findings, and packaging are not written yet.
 
 ## What it will do
 

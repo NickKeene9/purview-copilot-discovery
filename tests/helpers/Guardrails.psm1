@@ -270,6 +270,12 @@ function Get-ConstraintViolation {
     }
 
     if ($Constraint.PSObject.Properties['forbiddenParameters']) {
+        foreach ($element in @($CommandAst.CommandElements | Select-Object -Skip 1)) {
+            if (($element -is [System.Management.Automation.Language.VariableExpressionAst]) -and $element.Splatted) {
+                Get-ViolationRecord -File $RelativePath -Line $line -Rule 'ForbiddenParameter' -Target $commandName `
+                    -Message ("{0} must not be splatted ({1}): splatting hides which parameters are passed. Write each parameter out." -f $commandName, $element.Extent.Text)
+            }
+        }
         foreach ($forbidden in @($Constraint.forbiddenParameters)) {
             foreach ($use in @(Get-ParameterUse -CommandAst $CommandAst -Name $forbidden)) {
                 Get-ViolationRecord -File $RelativePath -Line $line -Rule 'ForbiddenParameter' -Target $commandName `

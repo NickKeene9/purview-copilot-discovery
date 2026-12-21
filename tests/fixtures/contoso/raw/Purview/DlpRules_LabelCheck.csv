@@ -1,0 +1,6 @@
+"ParentPolicyName","Rule","ReferencesLabels","ReferencedLabelCount","ReferencedLabels"
+"U.S. Financial Data","Credit card numbers shared outside","False","0",""
+"U.S. Financial Data","Bank account details","False","0",""
+"Contoso Confidential label protection","Confidential label in Teams","True","1","Confidential/All Employees (7e57c0de-1abe-4000-8000-000000000007)"
+"Copilot: Highly Confidential","Block Copilot processing of Highly Confidential","True","1","Highly Confidential/All Employees (7e57c0de-1abe-4000-8000-000000000010)"
+"U.S. Financial Data","Old test rule","False","0",""

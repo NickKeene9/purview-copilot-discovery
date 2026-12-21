@@ -1,0 +1,44 @@
+[
+  {
+    "Name": "Mailbox retention 7 years",
+    "Guid": "7e57c0de-e100-4000-8000-000000000001",
+    "Enabled": true,
+    "Mode": "Enforce",
+    "Workload": "Exchange",
+    "DistributionStatus": "Success",
+    "ExchangeLocation": [
+      {
+        "Name": "All",
+        "DisplayName": "All",
+        "Type": "Unknown"
+      }
+    ],
+    "ExchangeLocationException": [],
+    "SharePointLocation": [],
+    "OneDriveLocation": [],
+    "ModernGroupLocation": [],
+    "TeamsChatLocation": [],
+    "TeamsChannelLocation": []
+  },
+  {
+    "Name": "Teams chats 1 year",
+    "Guid": "7e57c0de-e100-4000-8000-000000000002",
+    "Enabled": true,
+    "Mode": "Enforce",
+    "Workload": "Skype",
+    "DistributionStatus": "Success",
+    "ExchangeLocation": [],
+    "ExchangeLocationException": [],
+    "SharePointLocation": [],
+    "OneDriveLocation": [],
+    "ModernGroupLocation": [],
+    "TeamsChatLocation": [
+      {
+        "Name": "All",
+        "DisplayName": "All",
+        "Type": "Unknown"
+      }
+    ],
+    "TeamsChannelLocation": []
+  }
+]

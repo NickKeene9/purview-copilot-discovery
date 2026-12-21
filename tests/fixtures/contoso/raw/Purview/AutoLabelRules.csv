@@ -1,0 +1,2 @@
+"ParentPolicyName","Name","Guid","Disabled","Priority","Workload","SensitiveInformationTypes","SensitiveTypeCount","UsesAdvancedRule","OtherConditions"
+"Auto-label card numbers","Card numbers, high confidence","7e57c0de-a200-4000-8000-000000000001","False","0","SharePoint","Credit Card Number (min 5, max Any, High)","1","False","ContentExtensionMatchesWords=docx; xlsx"

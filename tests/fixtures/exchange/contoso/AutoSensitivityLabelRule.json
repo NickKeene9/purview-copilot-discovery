@@ -1,0 +1,27 @@
+[
+  {
+    "Name": "Card numbers, high confidence",
+    "Guid": "7e57c0de-a200-4000-8000-000000000001",
+    "ParentPolicyName": "Auto-label card numbers",
+    "Policy": "7e57c0de-a100-4000-8000-000000000001",
+    "Disabled": false,
+    "Priority": 0,
+    "Workload": "SharePoint",
+    "ContentContainsSensitiveInformation": [
+      {
+        "name": "Credit Card Number",
+        "id": "7e57c0de-5170-4000-8000-000000000001",
+        "mincount": "5",
+        "maxcount": "-1",
+        "confidencelevel": "High"
+      }
+    ],
+    "AdvancedRule": null,
+    "ContentExtensionMatchesWords": [
+      "docx",
+      "xlsx"
+    ],
+    "DocumentIsUnsupported": false,
+    "HeaderMatchesPatterns": null
+  }
+]

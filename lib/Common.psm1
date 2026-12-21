@@ -356,7 +356,8 @@ function Save-Csv {
     .PARAMETER Path
         Output file. Parent folders are created.
     .PARAMETER Columns
-        Optional column list and order.
+        Optional column list and order, and the header when there are no rows. Properties
+        not in the list are kept and appended after it, so a column is never dropped.
     .PARAMETER NoFlatten
         Write values as they are.
     .OUTPUTS
@@ -392,16 +393,16 @@ function Save-Csv {
         return 0
     }
 
-    $selected = $Columns
-    if (-not $selected) {
-        $names = New-Object System.Collections.Generic.List[string]
-        foreach ($row in $rows) {
-            foreach ($property in $row.PSObject.Properties) {
-                if (-not $names.Contains($property.Name)) { $names.Add($property.Name) }
-            }
-        }
-        $selected = $names.ToArray()
+    $names = New-Object System.Collections.Generic.List[string]
+    foreach ($column in @($Columns)) {
+        if ($column -and -not $names.Contains($column)) { $names.Add($column) }
     }
+    foreach ($row in $rows) {
+        foreach ($property in $row.PSObject.Properties) {
+            if (-not $names.Contains($property.Name)) { $names.Add($property.Name) }
+        }
+    }
+    $selected = $names.ToArray()
 
     # -NoTypeInformation is required on 5.1 and obsolete (a warning) on 7, where it is the default.
     $csvParameters = @{ LiteralPath = $fullPath; Encoding = 'UTF8' }
@@ -841,6 +842,53 @@ function Invoke-DataPoint {
 
 #region Run folder
 
+function Write-DataPointResult {
+    <#
+    .SYNOPSIS
+        Records a status entry that has no output file, such as a sign-in or a skipped read.
+    .DESCRIPTION
+        Adds the entry to the section status and saves progress. Use it for a connect step,
+        or for data points skipped because their sign-in failed, so the status file still
+        lists every expected data point. Never throws.
+    .PARAMETER Status
+        Section status record from New-SectionStatus.
+    .PARAMETER Name
+        Data point name.
+    .PARAMETER Result
+        Success or Failed.
+    .PARAMETER ErrorMessage
+        Error text for a failure.
+    .PARAMETER Cmdlet
+        Cmdlet that failed.
+    .EXAMPLE
+        Write-DataPointResult -Status $status -Name 'Labels' -Result Failed -ErrorMessage 'Skipped: IPPS sign-in failed.'
+    #>
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory = $true)]$Status,
+        [Parameter(Mandatory = $true)][string]$Name,
+        [Parameter(Mandatory = $true)][ValidateSet('Success', 'Failed')][string]$Result,
+        [string]$ErrorMessage,
+        [string]$Cmdlet
+    )
+    try {
+        $Status.DataPoints.Add([pscustomobject][ordered]@{
+                Name            = $Name
+                Result          = $Result
+                RowCount        = 0
+                OutputFile      = $null
+                RawOutputFile   = $null
+                Cmdlet          = $Cmdlet
+                Error           = $ErrorMessage
+                DurationSeconds = 0
+            })
+        Write-SectionStatus -Status $Status
+    }
+    catch {
+        Write-Warn -Message ('Could not record status for {0}: {1}' -f $Name, $_.Exception.Message)
+    }
+}
+
 function New-RunFolder {
     <#
     .SYNOPSIS
@@ -1069,6 +1117,7 @@ Export-ModuleMember -Function @(
     'Read-SectionStatus',
     'Get-RunRelativePath',
     'Invoke-DataPoint',
+    'Write-DataPointResult',
     'New-RunFolder',
     'ConvertTo-LabelKey',
     'Get-LabelPathMap',

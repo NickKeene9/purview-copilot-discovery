@@ -1,0 +1,85 @@
+[
+  {
+    "Name": "Global sensitivity label policy",
+    "Guid": "7e57c0de-9017-4000-8000-000000000001",
+    "Mode": "Enforce",
+    "Enabled": true,
+    "Priority": 1,
+    "Labels": [
+      "7e57c0de-1abe-4000-8000-000000000001",
+      "7e57c0de-1abe-4000-8000-000000000002",
+      "7e57c0de-1abe-4000-8000-000000000003",
+      "7e57c0de-1abe-4000-8000-000000000004",
+      "7e57c0de-1abe-4000-8000-000000000005",
+      "7e57c0de-1abe-4000-8000-000000000006",
+      "7e57c0de-1abe-4000-8000-000000000007",
+      "7e57c0de-1abe-4000-8000-000000000008",
+      "7e57c0de-1abe-4000-8000-000000000009",
+      "7e57c0de-1abe-4000-8000-000000000010",
+      "7e57c0de-1abe-4000-8000-000000000011"
+    ],
+    "ExchangeLocation": [
+      {
+        "Name": "All",
+        "DisplayName": "All",
+        "Type": "Unknown"
+      }
+    ],
+    "ExchangeLocationException": [],
+    "ModernGroupLocation": [],
+    "ModernGroupLocationException": [],
+    "Settings": [
+      "[mandatory, true]",
+      "[defaultlabelid, 7e57c0de-1abe-4000-8000-000000000004]",
+      "[requiredowngradejustification, false]",
+      "[disablemandatoryinoutlook, true]",
+      "[outlookdefaultlabel, None]",
+      "[teamworkdefaultlabelid, 7e57c0de-1abe-4000-8000-000000000004]",
+      "[siteandgroupdefaultlabelid, 7e57c0de-1abe-4000-8000-000000000004]",
+      "[powerbimandatory, false]",
+      "[attachmentaction, Automatic]",
+      "[customurl, https://contoso.sharepoint.com/sites/policies]"
+    ],
+    "WhenCreatedUTC": "2026-01-10T09:00:00Z"
+  },
+  {
+    "Name": "Executives label policy",
+    "Guid": "7e57c0de-9017-4000-8000-000000000002",
+    "Mode": "Enforce",
+    "Enabled": true,
+    "Priority": 0,
+    "Labels": [
+      "HighlyConfidential",
+      "HC_ProjectFalcon",
+      "HighlyConfidential_AllEmployees",
+      "All Employees"
+    ],
+    "ExchangeLocation": [
+      {
+        "Name": "executives@contoso.com",
+        "DisplayName": "Executives",
+        "Type": "Group"
+      }
+    ],
+    "ExchangeLocationException": [],
+    "ModernGroupLocation": [
+      "executives@contoso.com"
+    ],
+    "ModernGroupLocationException": [],
+    "Settings": [
+      {
+        "Key": "requiredowngradejustification",
+        "Value": "true"
+      },
+      {
+        "Key": "mandatory",
+        "Value": "false"
+      },
+      {
+        "Key": "defaultlabelid",
+        "Value": "7e57c0de-1abe-4000-8000-000000000011"
+      }
+    ],
+    "WhenCreatedUTC": "2026-02-01T09:00:00Z"
+  }
+]

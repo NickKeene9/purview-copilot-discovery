@@ -1,0 +1,92 @@
+[
+  {
+    "Name": "U.S. Financial Data",
+    "Guid": "7e57c0de-d100-4000-8000-000000000001",
+    "Mode": "Enable",
+    "Enabled": true,
+    "Priority": 0,
+    "Workload": "Exchange, SharePoint, OneDriveForBusiness",
+    "ExchangeLocation": [
+      {
+        "Name": "All",
+        "DisplayName": "All",
+        "Type": "Unknown"
+      }
+    ],
+    "SharePointLocation": [
+      {
+        "Name": "All",
+        "DisplayName": "All",
+        "Type": "Unknown"
+      }
+    ],
+    "SharePointLocationException": [],
+    "OneDriveLocation": [
+      {
+        "Name": "All",
+        "DisplayName": "All",
+        "Type": "Unknown"
+      }
+    ],
+    "OneDriveLocationException": [],
+    "TeamsLocation": [],
+    "TeamsLocationException": [],
+    "EndpointDlpLocation": [],
+    "Locations": null,
+    "CreatedBy": "Megan Bowen",
+    "LastModifiedBy": "Megan Bowen",
+    "WhenCreatedUTC": "2026-03-01T10:00:00Z"
+  },
+  {
+    "Name": "Contoso Confidential label protection",
+    "Guid": "7e57c0de-d100-4000-8000-000000000002",
+    "Mode": "TestWithNotifications",
+    "Enabled": true,
+    "Priority": 1,
+    "Workload": "Exchange, Teams",
+    "ExchangeLocation": [
+      {
+        "Name": "All",
+        "DisplayName": "All",
+        "Type": "Unknown"
+      }
+    ],
+    "SharePointLocation": [],
+    "SharePointLocationException": [],
+    "OneDriveLocation": [],
+    "OneDriveLocationException": [],
+    "TeamsLocation": [
+      {
+        "Name": "All",
+        "DisplayName": "All",
+        "Type": "Unknown"
+      }
+    ],
+    "TeamsLocationException": [],
+    "EndpointDlpLocation": [],
+    "Locations": null,
+    "CreatedBy": "Lee Gu",
+    "LastModifiedBy": "Lee Gu",
+    "WhenCreatedUTC": "2026-03-15T10:00:00Z"
+  },
+  {
+    "Name": "Copilot: Highly Confidential",
+    "Guid": "7e57c0de-d100-4000-8000-000000000003",
+    "Mode": "TestWithoutNotifications",
+    "Enabled": true,
+    "Priority": 2,
+    "Workload": "Applications",
+    "ExchangeLocation": [],
+    "SharePointLocation": [],
+    "SharePointLocationException": [],
+    "OneDriveLocation": [],
+    "OneDriveLocationException": [],
+    "TeamsLocation": [],
+    "TeamsLocationException": [],
+    "EndpointDlpLocation": [],
+    "Locations": "[{\"Workload\":\"Applications\",\"Location\":\"Microsoft365Copilot\",\"LocationDisplayName\":\"Microsoft 365 Copilot and Copilot Chat\",\"Inclusions\":[{\"Type\":\"Tenant\",\"Identity\":\"All\"}]}]",
+    "CreatedBy": "Lee Gu",
+    "LastModifiedBy": "Lee Gu",
+    "WhenCreatedUTC": "2026-04-01T10:00:00Z"
+  }
+]

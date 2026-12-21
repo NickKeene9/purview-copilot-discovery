@@ -1,0 +1,22 @@
+{
+  "7e57c0de-6000-4000-8000-000000000101": [
+    {
+      "Name": "Megan Bowen",
+      "PrimarySmtpAddress": "megan.bowen@contoso.com"
+    },
+    {
+      "Name": "Lee Gu",
+      "PrimarySmtpAddress": "lee.gu@contoso.com"
+    },
+    {
+      "Name": "Alex Wilber",
+      "PrimarySmtpAddress": "alex.wilber@contoso.com"
+    }
+  ],
+  "7e57c0de-6000-4000-8000-000000000102": [
+    {
+      "Name": "Lee Gu",
+      "PrimarySmtpAddress": "lee.gu@contoso.com"
+    }
+  ]
+}

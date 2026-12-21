@@ -1,0 +1,8 @@
+[
+  {
+    "Identity": "Admin Audit Log Settings",
+    "UnifiedAuditLogIngestionEnabled": true,
+    "AdminAuditLogEnabled": true,
+    "AdminAuditLogAgeLimit": "90.00:00:00"
+  }
+]

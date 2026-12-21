@@ -191,6 +191,12 @@ Describe 'Save-Csv, Save-Json, Save-Text' {
         ([System.IO.File]::ReadAllText($path)).Trim() | Should -BeExactly '"Name","Mode"'
     }
 
+    It 'puts -Columns first and keeps columns that are not in the list' {
+        $path = Join-Path -Path $TestDrive -ChildPath 'ordered.csv'
+        Save-Csv -InputObject @([pscustomobject]@{ B = 2; Extra = 'e'; A = 1 }) -Path $path -Columns 'A', 'B' | Should -Be 1
+        (@(Import-Csv -LiteralPath $path)[0].PSObject.Properties.Name -join ',') | Should -BeExactly 'A,B,Extra'
+    }
+
     It 'writes an empty file when there are no rows and no columns' {
         $path = Join-Path -Path $TestDrive -ChildPath 'empty2.csv'
         Save-Csv -InputObject @() -Path $path | Should -Be 0

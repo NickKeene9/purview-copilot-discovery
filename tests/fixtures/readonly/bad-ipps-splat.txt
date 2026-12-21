@@ -1,0 +1,4 @@
+# path: collectors/Example.ps1
+# expect: ForbiddenParameter
+$connect = @{ UserPrincipalName = 'admin@contoso.com'; ShowBanner = $false }
+Connect-IPPSSession @connect

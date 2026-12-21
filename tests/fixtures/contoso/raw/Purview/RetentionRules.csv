@@ -1,0 +1,3 @@
+"Policy","Name","Guid","Mode","Disabled","Workload","RetentionDuration","RetentionDurationDisplayHint","RetentionComplianceAction","ExpirationDateOption","ApplyComplianceTag","PublishComplianceTag"
+"Mailbox retention 7 years","Mailbox retention 7 years rule","7e57c0de-e200-4000-8000-000000000001","Enforce","False","Exchange","2555","Days","KeepAndDelete","CreationAgeInDays","",""
+"Teams chats 1 year","Teams chats 1 year rule","7e57c0de-e200-4000-8000-000000000002","Enforce","False","Skype","365","Days","Delete","CreationAgeInDays","",""

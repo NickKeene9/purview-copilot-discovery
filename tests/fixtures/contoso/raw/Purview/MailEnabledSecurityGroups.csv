@@ -1,0 +1,4 @@
+"Name","DisplayName","PrimarySmtpAddress","ExternalDirectoryObjectId","HiddenFromAddressListsEnabled","MemberJoinRestriction","ManagedBy","MemberCount","MemberCountError"
+"Finance Leadership","Finance Leadership","finance-leaders@contoso.com","7e57c0de-6000-4000-8000-000000000102","False","ApprovalRequired","Lee Gu; Megan Bowen","1",""
+"Project Falcon HC","Project Falcon HC","hc-falcon@contoso.com","7e57c0de-6000-4000-8000-000000000101","True","Closed","Megan Bowen","3",""
+"Retired Group","Retired Group","retired@contoso.com","7e57c0de-6000-4000-8000-000000000103","True","Closed","",,"The operation couldn't be performed because object '7e57c0de-6000-4000-8000-000000000103' couldn't be found."

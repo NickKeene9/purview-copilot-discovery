@@ -1,0 +1,11 @@
+[
+  {
+    "Name": "Contoso Project Code",
+    "Id": "7e57c0de-5170-4000-8000-000000000099",
+    "Publisher": "Contoso Ltd",
+    "Type": "Entity",
+    "RecommendedConfidence": 85,
+    "RulePackId": "7e57c0de-5100-4000-8000-000000000099",
+    "Description": "Matches CPC- followed by six digits."
+  }
+]

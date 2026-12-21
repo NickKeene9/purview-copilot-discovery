@@ -92,7 +92,7 @@
     },
     {
       "name": "Connect-IPPSSession",
-      "comment": "Connect-IPPSSession has no -Device parameter. CLAUDE.md says never use it.",
+      "comment": "Connect-IPPSSession has no -Device parameter. CLAUDE.md says never use it. Splatting is refused too, because it would hide -Device from this check.",
       "forbiddenParameters": [ "Device" ]
     }
   ],
