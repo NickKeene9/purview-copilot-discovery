@@ -54,7 +54,19 @@
     { "pattern": "ForEach-*",     "comment": "Pipeline iteration." }
   ],
 
-  "repoFunctions": [],
+  "repoFunctions": [
+    { "name": "Invoke-DataPoint",      "comment": "lib/Common.psm1. Runs one collector read in try/catch and saves it locally. The read itself is in the caller's script block, which is scanned in the caller's file." },
+    { "name": "Save-Csv",              "comment": "lib/Common.psm1. Writes a local CSV file." },
+    { "name": "Save-Json",             "comment": "lib/Common.psm1. Writes a local JSON file." },
+    { "name": "Save-Text",             "comment": "lib/Common.psm1. Writes a local text file." },
+    { "name": "New-SectionStatus",     "comment": "lib/Common.psm1. Builds an in-memory status record." },
+    { "name": "Read-SectionStatus",    "comment": "lib/Common.psm1. Reads a local status file." },
+    { "name": "New-RunFolder",         "comment": "lib/Common.psm1. Creates the local run folder layout." },
+    { "name": "Install-MissingModule", "comment": "lib/Preflight.ps1. Wraps Install-Module -Scope CurrentUser for one module." },
+    { "name": "Unblock-RepoScript",    "comment": "lib/Preflight.ps1. Wraps Unblock-File for the repo's own scripts." },
+    { "name": "Invoke-Preflight",      "comment": "lib/Preflight.ps1. Runs the local preflight checks." },
+    { "name": "Invoke-Collector",      "comment": "Invoke-PurviewDiscovery.ps1. Starts one collector as a child powershell.exe process." }
+  ],
 
   "constrainedCommands": [
     {
@@ -85,7 +97,9 @@
     }
   ],
 
-  "dynamicInvocations": [],
+  "dynamicInvocations": [
+    { "file": "lib/Common.psm1", "variable": "ScriptBlock", "comment": "Invoke-DataPoint runs the caller's script block. The block is a literal in the caller's file, so its commands are scanned there." }
+  ],
 
   "deniedCommands": [
     { "name": "Invoke-Expression", "comment": "Runs arbitrary strings. Never allowed." },
@@ -147,7 +161,9 @@
       { "name": "Invoke-Pester",           "comment": "Runs the local test suite." },
       { "name": "New-PesterConfiguration", "comment": "Builds the local Pester configuration object." },
       { "name": "Invoke-ScriptAnalyzer",   "comment": "Runs local static analysis." },
-      { "name": "git",                     "comment": "Lists tracked files for the em dash scan (git ls-files). Read-only." }
+      { "name": "git",                     "comment": "Lists tracked files for the em dash scan (git ls-files). Read-only." },
+      { "name": "Copy-Item",               "comment": "Copies the stub collector into a temporary test folder." },
+      { "name": "chmod",                   "comment": "Marks the test shim executable on Linux and macOS test machines." }
     ]
   },
 
