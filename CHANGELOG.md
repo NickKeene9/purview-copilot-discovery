@@ -6,6 +6,24 @@ All notable changes to this project are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-21
+
+SharePoint Advanced Management imports and a client-facing workbook.
+
+### Added
+
+- `lib/Imports.psm1` and `rules/imports-map.json`: reads the data access governance reports saved as CSV in `<run folder>\Imports\SharePointAdvancedManagement\` on every run and with `-ReportOnly`. Files are matched to a report by file name and their columns are mapped through header aliases (`# VERIFY:` file names and headers). Writes `raw/Imports/ReportFiles.csv` and, for each imported report, `AnyoneLinks.csv`, `OrganizationLinks.csv`, `ExternalLinks.csv`, `SitePermissions.csv`, and `EveryoneGrants.csv`, with `status/Imports.json`. Lines above the header, totals rows, counts with commas, and duplicate sites across files are handled. A report whose sites are all on another tenant's SharePoint is refused.
+- Rules SAM-001 (sites shared with Everyone or Everyone except external users, High), SAM-002 (sites with Anyone links, High), and SAM-003 (sites with organization-wide links, Medium). Until a report is imported its rule shows Not checked, never passed (50 rules in all).
+- `Findings-Client.xlsx`: the workbook for the client's IT contact, with a short Cover sheet, no Command or Rule ID columns, evidence keyed by issue number, and Not checked reasons with no file paths or rerun commands.
+- `tests/Imports.Tests.ps1`, contoso report files in `tests/fixtures/imports/`, and client workbook tests.
+
+### Changed
+
+- The LIC-004 and SPO-009 fix text no longer names other rule IDs, and a test keeps rule text free of them.
+- `ManualSteps.md` says how to name the downloaded reports and rebuild with `-ReportOnly`.
+- `.gitignore` re-includes `tests/fixtures/**/Imports/` (contoso data only), so the import fixtures are tracked. Every other `Imports/` folder stays ignored.
+- The orchestrator records the Imports and client workbook results in `status/Run.json`, prints them in the summary, and exits 1 when an imported report could not be read.
+
 ## [0.2.0] - 2026-12-21
 
 Fixes from the first live run, a remediation workbook, and new rules.

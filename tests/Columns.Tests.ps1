@@ -31,7 +31,7 @@ Describe 'lib\OutputColumns.json' {
         $names = @($script:registry.files.PSObject.Properties.Name)
         $names.Count | Should -BeGreaterThan 20
         foreach ($name in $names) {
-            $name | Should -Match '^(Licensing|Purview|SharePoint|ContentExplorer|ActivityExplorer|Joined)/[A-Za-z0-9_]+\.csv$'
+            $name | Should -Match '^(Licensing|Purview|SharePoint|ContentExplorer|ActivityExplorer|Joined|Imports)/[A-Za-z0-9_]+\.csv$'
             $columns = @($script:registry.files.$name.columns)
             $columns.Count | Should -BeGreaterThan 0 -Because $name
             @($columns | Select-Object -Unique).Count | Should -Be $columns.Count -Because $name

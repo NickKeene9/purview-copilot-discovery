@@ -1,6 +1,8 @@
 # Run output contains client tenant data. Never commit it.
 Output/
 **/Imports/
+# Fictional contoso fixtures only: the tests need their Imports folders tracked.
+!tests/fixtures/**/Imports/
 *.transcript.txt
 *.zip
 *.log

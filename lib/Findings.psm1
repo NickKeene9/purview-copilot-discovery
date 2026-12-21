@@ -41,7 +41,7 @@ Set-StrictMode -Version 2.0
 $script:Severities = @('High', 'Medium', 'Low', 'Info')
 $script:Areas = @('Licensing', 'Audit', 'Labels', 'DLP', 'SharePoint', 'Retention', 'Identity')
 $script:Efforts = @('Quick', 'Moderate', 'Project')
-$script:SourcePattern = '^(Licensing|Purview|SharePoint|ContentExplorer|ActivityExplorer|Joined)/[A-Za-z0-9_]+\.csv$'
+$script:SourcePattern = '^(Licensing|Purview|SharePoint|ContentExplorer|ActivityExplorer|Joined|Imports)/[A-Za-z0-9_]+\.csv$'
 $script:IdPattern = '^[A-Z]{2,5}-[0-9]{3}$'
 $script:ColumnPattern = '^[A-Za-z_][A-Za-z0-9_]*$'
 $script:CapabilityPattern = '^[A-Za-z][A-Za-z0-9]*$'
@@ -613,6 +613,10 @@ function Get-FindingSource {
         $step = 'the join step'
         $rerun = 'Rerun the SharePoint and Licensing sections, or rebuild with -ReportOnly.'
     }
+    elseif ($section -eq 'Imports') {
+        $step = 'the imported SharePoint Advanced Management reports'
+        $rerun = 'Fix the file named in raw\Imports\ReportFiles.csv and status\Imports.json, then rebuild with -ReportOnly.'
+    }
 
     $entry = [pscustomobject]@{ Source = $Source; Path = $path; State = 'Missing'; Rows = @(); Columns = @(); Reason = ''; PointName = $pointName }
     if ($pointResult -eq 'NotLicensed') {
@@ -631,6 +635,10 @@ function Get-FindingSource {
         $entry.Columns = [string[]]@(ConvertFrom-CsvHeaderLine -Line $firstLine)
         $entry.Rows = @(Import-Csv -LiteralPath $path -Encoding UTF8)
         $entry.State = 'Found'
+    }
+    elseif ($section -eq 'Imports') {
+        # Imported reports are optional: no file means the operator has not imported that report yet.
+        $entry.Reason = 'The SharePoint Advanced Management report this check reads was not imported, so this was not checked. Download it (see ManualSteps.md), save it in Imports\SharePointAdvancedManagement\, and rebuild with -ReportOnly.'
     }
     elseif ($null -ne $status) {
         $entry.Reason = ('{0} was not written ({1} result: {2}), so this was not checked. {3}' -f $display, $step, (Get-PropertyValue -InputObject $status -Name 'Result'), $rerun)

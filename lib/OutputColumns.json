@@ -472,6 +472,82 @@
         "EffectiveOwner",
         "NoEffectiveOwner"
       ]
+    },
+    "Imports/ReportFiles.csv": {
+      "columns": [
+        "File",
+        "Report",
+        "Rows",
+        "MatchedColumns",
+        "UnmatchedColumns",
+        "Note"
+      ]
+    },
+    "Imports/AnyoneLinks.csv": {
+      "columns": [
+        "SiteUrl",
+        "SiteName",
+        "SiteTemplate",
+        "PrimaryAdmin",
+        "SiteLabel",
+        "LinkCount",
+        "HasLinks",
+        "SourceFile"
+      ]
+    },
+    "Imports/OrganizationLinks.csv": {
+      "columns": [
+        "SiteUrl",
+        "SiteName",
+        "SiteTemplate",
+        "PrimaryAdmin",
+        "SiteLabel",
+        "LinkCount",
+        "HasLinks",
+        "SourceFile"
+      ]
+    },
+    "Imports/ExternalLinks.csv": {
+      "columns": [
+        "SiteUrl",
+        "SiteName",
+        "SiteTemplate",
+        "PrimaryAdmin",
+        "SiteLabel",
+        "LinkCount",
+        "HasLinks",
+        "SourceFile"
+      ]
+    },
+    "Imports/SitePermissions.csv": {
+      "columns": [
+        "SiteUrl",
+        "SiteName",
+        "SiteTemplate",
+        "PrimaryAdmin",
+        "SiteLabel",
+        "UserCount",
+        "GuestCount",
+        "EveryoneExceptExternalCount",
+        "EveryoneCount",
+        "UniquePermissionCount",
+        "HasEveryoneGrant",
+        "SourceFile"
+      ]
+    },
+    "Imports/EveryoneGrants.csv": {
+      "columns": [
+        "SiteUrl",
+        "SiteName",
+        "SiteTemplate",
+        "PrimaryAdmin",
+        "SiteLabel",
+        "EveryoneExceptExternalCount",
+        "EveryoneCount",
+        "HasEveryoneGrant",
+        "Report",
+        "SourceFile"
+      ]
     }
   }
 }

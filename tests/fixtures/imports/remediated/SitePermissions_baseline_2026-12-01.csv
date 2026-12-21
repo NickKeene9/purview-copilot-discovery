@@ -1,0 +1,2 @@
+Site name,Site URL,Site template,Primary admin email,Site sensitivity label,Number of users with access,Guest user permission count,EEEU permission count,Everyone permission count,Items with unique permissions
+Finance,https://contoso.sharepoint.com/sites/Finance,GROUP#0,hr.admin@contoso.com,Confidential/Finance,12,0,0,0,4

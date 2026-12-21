@@ -45,7 +45,7 @@ BeforeAll {
         contoso      = @('DLP-002', 'DLP-004', 'DLP-007', 'DLP-008', 'DLP-009', 'DLP-010', 'DLP-011', 'ID-001',
             'LBL-001', 'LBL-002', 'LBL-003', 'LBL-004', 'LBL-005', 'LBL-007', 'LBL-009', 'LBL-010', 'LBL-011', 'LIC-002', 'LIC-003', 'LIC-004',
             'SPO-001', 'SPO-002', 'SPO-003', 'SPO-004', 'SPO-005', 'SPO-006', 'SPO-007', 'SPO-008', 'SPO-010', 'SPO-011', 'SPO-012',
-            'SPO-013', 'SPO-014', 'SPO-015')
+            'SPO-013', 'SPO-014', 'SPO-015', 'SAM-001', 'SAM-002', 'SAM-003')
         remediated   = @('DLP-007')
         unconfigured = @('AUD-001', 'DLP-001', 'DLP-003', 'DLP-005', 'DLP-006', 'DLP-010', 'DLP-011', 'DLP-012', 'IRM-001', 'LBL-006', 'LIC-001',
             'RET-001', 'RET-002', 'SPO-002', 'SPO-009')
@@ -135,6 +135,7 @@ Describe 'Rules file' {
             'SPO-007' = 'High'; 'SPO-008' = 'Medium'; 'SPO-009' = 'Info'; 'SPO-010' = 'High'; 'SPO-011' = 'Medium'; 'SPO-012' = 'Low'
             'SPO-013' = 'High'; 'SPO-014' = 'Medium'; 'SPO-015' = 'Info'
             'RET-001' = 'Medium'; 'RET-002' = 'Low'; 'IRM-001' = 'High'; 'ID-001' = 'High'
+            'SAM-001' = 'High'; 'SAM-002' = 'High'; 'SAM-003' = 'Medium'
         }
         @($script:Rules | ForEach-Object { $_.Id } | Sort-Object) | Should -Be @($expected.Keys | Sort-Object)
         foreach ($id in $expected.Keys) {
@@ -157,6 +158,14 @@ Describe 'Rules file' {
             if (-not $rule.Pass) { '{0}: no pass text' -f $rule.Id }
         }
         @($problems) | Should -BeNullOrEmpty
+    }
+
+    It 'never names another rule in its text, since the client workbook shows no rule IDs' {
+        foreach ($rule in $script:Rules) {
+            foreach ($text in @($rule.Title, $rule.Found, $rule.Pass, $rule.Impact, $rule.Fix)) {
+                [string]$text | Should -Not -Match '\b[A-Z]{2,5}-[0-9]{3}\b' -Because $rule.Id
+            }
+        }
     }
 
     It 'uses only the fixed areas and efforts, and capabilities from the license map' {
@@ -200,7 +209,19 @@ Describe 'Rules against the contoso scenarios' {
     }
 
     It 'evaluates every rule in <Scenario> with no error or missing data' -ForEach $script:ScenarioCases {
-        @($script:Results[$Scenario] | Where-Object { $_.Status -ne 'Fired' -and $_.Status -ne 'NotFired' } | ForEach-Object { '{0}: {1}' -f $_.Id, $_.Detail }) | Should -BeNullOrEmpty
+        # The unconfigured scenario has no imported SharePoint Advanced Management reports.
+        $results = @($script:Results[$Scenario] | Where-Object { -not ($Scenario -eq 'unconfigured' -and $_.Source -like 'raw/Imports/*') })
+        @($results | Where-Object { $_.Status -ne 'Fired' -and $_.Status -ne 'NotFired' } | ForEach-Object { '{0}: {1}' -f $_.Id, $_.Detail }) | Should -BeNullOrEmpty
+    }
+
+    It 'shows imported-report rules as Not checked, never passed, when no report was imported' {
+        $imported = @($script:Results['unconfigured'] | Where-Object { $_.Source -like 'raw/Imports/*' })
+        @($imported | ForEach-Object { $_.Id } | Sort-Object) | Should -Be @('SAM-001', 'SAM-002', 'SAM-003')
+        foreach ($item in $imported) {
+            $item.Status | Should -Be 'NotEvaluated' -Because $item.Id
+            $item.DisplayStatus | Should -Be 'Not checked' -Because $item.Id
+            $item.Detail | Should -BeLike '*was not imported*Imports\SharePointAdvancedManagement\*-ReportOnly*' -Because $item.Id
+        }
     }
 
     It '<Id> fires in at least one scenario and does not fire in at least one' -ForEach $script:RuleCases {
@@ -798,6 +819,10 @@ Describe 'Orchestrator builds findings, and rebuilds them after a section rerun'
         $script:SharePointBackup = Join-Path -Path $TestDrive -ChildPath 'sharepoint-backup'
         Copy-Item -LiteralPath $sharePoint -Destination $script:SharePointBackup -Recurse
         Get-ChildItem -LiteralPath $sharePoint -File | ForEach-Object { [System.IO.File]::Delete($_.FullName) }
+        # The imported reports are read again on every invocation, from Imports\.
+        $imports = Join-Path -Path $script:Run -ChildPath 'Imports/SharePointAdvancedManagement'
+        New-Item -ItemType Directory -Path $imports -Force | Out-Null
+        Copy-Item -Path (Join-Path -Path $PSScriptRoot -ChildPath 'fixtures/imports/contoso/*') -Destination $imports
 
         $arguments = @{ TenantName = 'contoso'; AdminUpn = 'admin@contoso.com'; CollectorRoot = $script:Collectors; SkipPreflight = $true; Section = @('Licensing'); ResumeFolder = $script:Run }
         $script:FirstOutput = & "$PSScriptRoot/../Invoke-PurviewDiscovery.ps1" @arguments *>&1 | Out-String

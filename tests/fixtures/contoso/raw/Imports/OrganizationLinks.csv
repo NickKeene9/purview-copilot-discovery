@@ -1,0 +1,4 @@
+"SiteUrl","SiteName","SiteTemplate","PrimaryAdmin","SiteLabel","LinkCount","HasLinks","SourceFile"
+"https://contoso.sharepoint.com/sites/Finance-Budget","Finance Budget","GROUP#0","Megan Bowen","Confidential/All Employees","0","False","OrganizationLinks_2026-12-01.csv"
+"https://contoso.sharepoint.com/sites/HR","Human Resources","GROUP#0","Megan Bowen","Confidential/All Employees","40","True","OrganizationLinks_2026-12-01.csv"
+"https://contoso.sharepoint.com/sites/ProjectFalcon","Project Falcon","GROUP#0","Alex Wilber","","5","True","OrganizationLinks_2026-12-01.csv"

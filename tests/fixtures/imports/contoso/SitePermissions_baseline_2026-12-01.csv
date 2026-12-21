@@ -1,0 +1,5 @@
+Site name,Site URL,Site template,Primary admin email,Site sensitivity label,Number of users with access,Guest user permission count,EEEU permission count,Everyone permission count,Items with unique permissions
+Archive 2019,https://contoso.sharepoint.com/sites/Archive2019,STS#3,megan.bowen@contoso.com,,5,0,0,0,0
+Finance Budget,https://contoso.sharepoint.com/sites/Finance-Budget,GROUP#0,megan.bowen@contoso.com,Confidential/All Employees,25,0,0,1,120
+Human Resources,https://contoso.sharepoint.com/sites/HR,GROUP#0,megan.bowen@contoso.com,Confidential/All Employees,40,2,1,0,30
+Marketing,https://contoso.sharepoint.com/sites/Marketing,STS#3,alex.wilber@contoso.com,General,300,0,0,0,10

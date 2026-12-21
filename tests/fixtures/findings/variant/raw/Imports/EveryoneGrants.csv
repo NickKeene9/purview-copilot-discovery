@@ -1,0 +1,2 @@
+"SiteUrl","SiteName","SiteTemplate","PrimaryAdmin","SiteLabel","EveryoneExceptExternalCount","EveryoneCount","HasEveryoneGrant","Report","SourceFile"
+"https://contoso.sharepoint.com/sites/Finance","Finance","GROUP#0","hr.admin@contoso.com","Confidential/Finance","0","0","False","SitePermissions","SitePermissions_baseline_2026-12-01.csv"

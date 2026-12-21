@@ -51,9 +51,11 @@
     to SharePoint. The default is WAM.
 
 .PARAMETER ReportOnly
-    Sign in to nothing and run no collector. Rebuilds the join (raw\Joined), the findings
-    (Findings.md, Findings.csv, Findings.xlsx, findings\), and packaging from the raw data
-    already in -ResumeFolder. Use it after a rules change, or to rebuild a report offline.
+    Sign in to nothing and run no collector. Rebuilds the join (raw\Joined), the imported
+    SharePoint Advanced Management reports (raw\Imports), the findings (Findings.md,
+    Findings.csv, Findings.xlsx, Findings-Client.xlsx, findings\), and packaging from the
+    data already in -ResumeFolder. Use it after a rules change, after saving a report in
+    Imports\, or to rebuild a report offline.
 
 .PARAMETER InstallMissing
     Install missing modules for the current user during preflight. This includes the
@@ -81,8 +83,10 @@
     .\Invoke-PurviewDiscovery.ps1 -ReportOnly -ResumeFolder .\Output\contoso_20260101-0900
 
 .NOTES
-    After the collectors, the join step (raw\Joined\Sites.csv), the findings engine
-    (Findings.md, Findings.csv, Findings.xlsx, findings\<RuleId>.csv), and packaging
+    After the collectors, the join step (raw\Joined\Sites.csv), the import step
+    (Imports\SharePointAdvancedManagement\ to raw\Imports\), the findings engine
+    (Findings.md, Findings.csv, Findings.xlsx, Findings-Client.xlsx,
+    findings\<RuleId>.csv), and packaging
     (Summary.md, Summary.csv, ManualSteps.md, RunManifest.json, Hashes.csv) are rebuilt
     from every file in the run folder, so a -Section rerun into a -ResumeFolder updates them.
     Hashes.csv is written after the transcript stops, so it covers the final transcript.
@@ -420,8 +424,11 @@ $exitCode = 1
 $readyToHash = $false
 $failed = @()
 $joinResult = 'Failed'
+$importsResult = 'Failed'
+$importFiles = 0
 $findingsResult = 'Failed'
 $workbookResult = 'Skipped'
+$clientWorkbookResult = 'Skipped'
 $packagingResult = 'Failed'
 try {
     Write-Step -Message ('Run folder: {0}' -f $runFolder)
@@ -474,6 +481,21 @@ try {
     if ($joinResult -eq 'Success') { Write-Step -Message 'Wrote raw\Joined\Sites.csv.' -Level Ok }
     elseif (-not $haveSites) { Write-Step -Message 'raw\Joined\Sites.csv was not built: there is no SharePoint site data yet.' -Level Detail }
 
+    # SharePoint Advanced Management reports the operator saved in Imports\ (see
+    # ManualSteps.md) are read into raw\Imports\ on every invocation, so a report dropped in
+    # later is picked up by -ReportOnly. A report from another tenant is refused.
+    try {
+        Import-Module -Name (Join-Path -Path $repoRoot -ChildPath 'lib/Imports.psm1') -Force
+        $importStatus = Export-ImportedData -RunFolder $runFolder -TenantName $TenantName
+        $importsResult = [string](Get-PropertyValue -InputObject $importStatus -Name 'Result' -Default 'Failed')
+        $reportPoint = @(Get-PropertyValue -InputObject $importStatus -Name 'DataPoints' -Default @() | Where-Object { $_.Name -eq 'Report files' })
+        if ($reportPoint.Count -gt 0) { $importFiles = [int](Get-PropertyValue -InputObject $reportPoint[0] -Name 'RowCount' -Default 0) }
+    }
+    catch {
+        $importsResult = 'Failed'
+        Write-Warn -Message ('The imported reports could not be read: {0}' -f $_.Exception.Message)
+    }
+
     # Findings are rebuilt from every raw file in the run folder, so a -Section rerun into a
     # -ResumeFolder updates them. A failure here is reported and never loses the raw data.
     $findingsResult = 'Success'
@@ -506,6 +528,14 @@ try {
             $workbookResult = $workbook.Result
             if ($workbook.Result -eq 'Success') { Write-Step -Message 'Wrote Findings.xlsx.' -Level Ok }
             else { Write-Warn -Message $workbook.Detail }
+            # The client copy leaves out the Command and Rule ID columns and adds a cover sheet.
+            # When ImportExcel is missing, the warning above already covers both files.
+            if ($workbook.Result -ne 'Skipped') {
+                $clientWorkbook = Export-FindingWorkbook -RunFolder $runFolder -Results $findingResults -TenantName $TenantName -Version $toolVersion -Audience Client
+                $clientWorkbookResult = $clientWorkbook.Result
+                if ($clientWorkbook.Result -eq 'Success') { Write-Step -Message 'Wrote Findings-Client.xlsx (no commands or rule IDs, with a cover sheet).' -Level Ok }
+                else { Write-Warn -Message $clientWorkbook.Detail }
+            }
         }
         catch {
             $workbookResult = 'Failed'
@@ -530,8 +560,10 @@ try {
         Sections     = @($results | Select-Object -Property Section, Result, Error, DurationSeconds)
         ReportOnly   = [bool]$ReportOnly
         Join         = $joinResult
+        Imports      = $importsResult
         Findings     = $findingsResult
         Workbook     = $workbookResult
+        ClientWorkbook = $clientWorkbookResult
         Packaging    = $null
     }
     $runInfo.Invocations = @(@($runInfo.Invocations) + $invocation)
@@ -555,8 +587,10 @@ try {
         Write-Step -Message ('{0,-17} {1,-9} {2,7}s' -f $row.Section, $row.Result, $row.DurationSeconds) -Level $level
     }
     Write-Step -Message ('{0,-17} {1}' -f 'Join', $joinResult)
+    Write-Step -Message ('{0,-17} {1} ({2} report file(s) in Imports)' -f 'Imports', $importsResult, $importFiles)
     Write-Step -Message ('{0,-17} {1}' -f 'Findings', $findingsResult)
     Write-Step -Message ('{0,-17} {1}' -f 'Findings.xlsx', $workbookResult)
+    Write-Step -Message ('{0,-17} {1}' -f 'Client workbook', $clientWorkbookResult)
     Write-Step -Message ('{0,-17} {1}' -f 'Packaging', $packagingResult)
     Write-Step -Message ('Run folder: {0}' -f $runFolder)
     Write-Step -Message 'Open Summary.md first, then Findings.xlsx (or Findings.md) and ManualSteps.md.' -Level Detail
@@ -565,6 +599,8 @@ try {
     $failed = @($results | Where-Object { $_.Result -ne 'Success' })
     # A join that fails while the SharePoint data is present is a failure of its own.
     if (($joinResult -eq 'Failed') -and $haveSites) { $failed += [pscustomobject]@{ Section = 'Join'; Result = 'Failed' } }
+    # An imported report that could not be read (or belongs to another tenant) needs a look.
+    if ($importsResult -ne 'Success') { $failed += [pscustomobject]@{ Section = 'Imports'; Result = $importsResult } }
     $readyToHash = $true
 }
 finally {

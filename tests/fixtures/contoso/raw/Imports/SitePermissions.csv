@@ -1,0 +1,5 @@
+"SiteUrl","SiteName","SiteTemplate","PrimaryAdmin","SiteLabel","UserCount","GuestCount","EveryoneExceptExternalCount","EveryoneCount","UniquePermissionCount","HasEveryoneGrant","SourceFile"
+"https://contoso.sharepoint.com/sites/Archive2019","Archive 2019","STS#3","megan.bowen@contoso.com","","5","0","0","0","0","False","SitePermissions_baseline_2026-12-01.csv"
+"https://contoso.sharepoint.com/sites/Finance-Budget","Finance Budget","GROUP#0","megan.bowen@contoso.com","Confidential/All Employees","25","0","0","1","120","True","SitePermissions_baseline_2026-12-01.csv"
+"https://contoso.sharepoint.com/sites/HR","Human Resources","GROUP#0","megan.bowen@contoso.com","Confidential/All Employees","40","2","1","0","30","True","SitePermissions_baseline_2026-12-01.csv"
+"https://contoso.sharepoint.com/sites/Marketing","Marketing","STS#3","alex.wilber@contoso.com","General","300","0","0","0","10","False","SitePermissions_baseline_2026-12-01.csv"

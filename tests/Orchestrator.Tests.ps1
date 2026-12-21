@@ -302,6 +302,10 @@ Describe 'Rebuilding the report with -ReportOnly' {
         Get-ChildItem -LiteralPath (Join-Path -Path $PSScriptRoot -ChildPath 'fixtures/contoso/raw') -Directory | Where-Object { $_.Name -ne 'Joined' } | ForEach-Object {
             Copy-Item -LiteralPath $_.FullName -Destination (Join-Path -Path $script:reportFolder -ChildPath 'raw') -Recurse -Force
         }
+        # The SharePoint Advanced Management reports, as the operator saves them (see ManualSteps.md).
+        $imports = Join-Path -Path $script:reportFolder -ChildPath 'Imports/SharePointAdvancedManagement'
+        New-Item -ItemType Directory -Path $imports -Force | Out-Null
+        Copy-Item -Path (Join-Path -Path $PSScriptRoot -ChildPath 'fixtures/imports/contoso/*') -Destination $imports
         $script:licensingBefore = [System.IO.File]::ReadAllText((Get-SectionStatusPath -OutputPath $script:reportFolder -Section 'Licensing'))
         $script:invocationsBefore = @(([System.IO.File]::ReadAllText((Join-Path -Path $script:reportFolder -ChildPath 'status/Run.json')) | ConvertFrom-Json).Invocations).Count
         # No collector exists in this folder, so any attempt to run one would fail the run.
@@ -319,7 +323,9 @@ Describe 'Rebuilding the report with -ReportOnly' {
     It 'rebuilds the join, the findings, and the evidence files from the raw data' {
         Test-Path -LiteralPath (Join-Path -Path $script:reportFolder -ChildPath 'raw/Joined/Sites.csv') | Should -BeTrue
         $findings = @(Import-Csv -LiteralPath (Join-Path -Path $script:reportFolder -ChildPath 'Findings.csv'))
-        @($findings | Where-Object { $_.Status -eq 'Fired' }).Count | Should -Be 34
+        @($findings | Where-Object { $_.Status -eq 'Fired' }).Count | Should -Be 37
+        @($findings | Where-Object { $_.Id -like 'SAM-*' -and $_.Status -eq 'Fired' }).Count | Should -Be 3
+        Test-Path -LiteralPath (Join-Path -Path $script:reportFolder -ChildPath 'raw/Imports/EveryoneGrants.csv') | Should -BeTrue
         @($findings | Where-Object { $_.Status -eq 'NotEvaluated' }).Count | Should -Be 0
         Test-Path -LiteralPath (Join-Path -Path $script:reportFolder -ChildPath 'findings/SPO-011.csv') | Should -BeTrue
         [System.IO.File]::ReadAllText((Join-Path -Path $script:reportFolder -ChildPath 'Findings.md')) | Should -BeLike '# Findings: contoso*'

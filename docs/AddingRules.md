@@ -27,12 +27,12 @@ Rules are written for the client's IT lead, not for a Purview specialist: plain 
 
 | Field | Required | Meaning |
 |---|---|---|
-| `id` | Yes | Unique, `<AREA>-<NNN>`: `LIC`, `AUD`, `LBL`, `DLP`, `SPO`, `RET`, `IRM`, `ID`, or a new prefix. Never reuse a retired ID. |
+| `id` | Yes | Unique, `<AREA>-<NNN>`: `LIC`, `AUD`, `LBL`, `DLP`, `SPO`, `RET`, `IRM`, `ID`, `SAM` (imported SharePoint Advanced Management reports), or a new prefix. Never reuse a retired ID. |
 | `title` | Yes | The problem, as it reads when the finding fires. 8 words or fewer. |
 | `severity` | Yes | `High`, `Medium`, `Low`, or `Info`. |
 | `area` | Yes | `Licensing`, `Audit`, `Labels`, `DLP`, `SharePoint`, `Retention`, or `Identity`. Groups the workbook and the summary counts. |
 | `effort` | Yes | `Quick` (a setting, under an hour), `Moderate` (a change that needs review or testing), or `Project` (planning, owners, or a rollout). |
-| `source` | Yes | `<Section>/<File>.csv`, relative to `raw\`. `Joined/Sites.csv` is the join step's output. A `function` rule may list several. Paths outside `raw\`, or that are not `.csv`, are refused. |
+| `source` | Yes | `<Section>/<File>.csv`, relative to `raw\`. `Joined/Sites.csv` is the join step's output, and `Imports/<File>.csv` the imported reports (see below). A `function` rule may list several. Paths outside `raw\`, or that are not `.csv`, are refused. |
 | `check` | One of `check` or `function` | A simple expression (grammar below). |
 | `function` | One of `check` or `function` | The name of a named check in `lib\Checks.ps1`, for logic an expression cannot express. |
 | `match` | No | `any` (default): fires when at least one row matches. `none`: fires when no row matches. With `none` and no `check`, the rule fires when the file has no rows. |
@@ -45,6 +45,8 @@ Rules are written for the client's IT lead, not for a Purview specialist: plain 
 | `pass` | Yes in practice | What the Passed sheet says when the rule ran and did not fire. |
 | `impact` | Yes | Why it matters to the client. One sentence, 25 words or fewer. |
 | `fix` | Yes | What to do, in words. One sentence, 25 words or fewer, with no cmdlet in it. |
+
+No text field may name another rule ID ("see LIC-003"): the client workbook shows no rule IDs, so the reference would mean nothing there. A test enforces this.
 | `command` | No | A change cmdlet, shown as advice in Findings.xlsx and Findings.csv only. The engine never runs it, and Findings.md never shows it. |
 | `phase` | No | Where it fits in the engagement plan, for example `Taxonomy step 7`. Kept in Findings.csv. |
 
@@ -93,6 +95,8 @@ Every rule must fire in at least one scenario and stay quiet in at least one. `t
 | `variant` | `tests\fixtures\findings\variant\raw\` | The remediated tenant with two regressions: a Highly Confidential label encrypted to the whole organization (LBL-008), and Copilot covered only by a Microsoft default policy (DLP-008) |
 
 Fixture data uses the fictional tenant `contoso` and fictional names only. Never copy rows from a real run folder, even with names changed: GUIDs, counts, and site URLs from a real tenant are client data.
+
+Rules that read `Imports/` files: the report files the parser reads are in `tests\fixtures\imports\contoso\` and `tests\fixtures\imports\remediated\`, and `tests\Imports.Tests.ps1` checks that the committed `raw\Imports\` files in the scenarios match what the parser builds from them. The `unconfigured` scenario has no imports, so these rules must show Not checked there, never passed. To support a report column the parser does not know yet, add its header (lowercased, letters and digits only) to the right field in `rules\imports-map.json`, add it to a contoso report file, and rebuild the expected files.
 
 Steps for a new rule:
 

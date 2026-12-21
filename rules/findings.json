@@ -86,7 +86,7 @@
       "found": "{count} SKU{s} with a seat mismatch: {item} ({detail}).",
       "pass": "Purchased and assigned Purview seats match.",
       "impact": "Unassigned seats are paid for and unused, and over-assignment puts licenses into a warning state.",
-      "fix": "Assign the remaining seats to Copilot users first (see LIC-003), or reduce the subscription at renewal.",
+      "fix": "Assign the remaining seats to Copilot users who lack the Purview license first, or reduce the subscription at renewal.",
       "phase": "Discovery step 5"
     },
     {
@@ -848,7 +848,7 @@
       "found": "No non-system site has a sensitivity label.",
       "pass": "At least one site has a sensitivity label.",
       "impact": "Every site relies on tenant defaults for privacy, sharing, and device controls.",
-      "fix": "After label integration is on (SPO-001), label the sensitive sites first, starting with those in SPO-010.",
+      "fix": "Once label integration is on, label the sensitive sites first, starting with those that allow external sharing.",
       "phase": "SharePoint oversharing cleanup: site labels"
     },
     {
@@ -977,6 +977,73 @@
       "pass": "No group site has guest members.",
       "impact": "Guests can read everything in these groups, so each guest needs a reason and an owner.",
       "fix": "Review guest members with each group owner and remove guests who no longer need access.",
+      "phase": "SharePoint oversharing cleanup: site review"
+    },
+    {
+      "id": "SAM-001",
+      "title": "Sites shared with Everyone",
+      "severity": "High",
+      "area": "SharePoint",
+      "effort": "Moderate",
+      "source": "Imports/EveryoneGrants.csv",
+      "check": "HasEveryoneGrant -eq $true",
+      "item": "SiteUrl",
+      "evidence": [
+        "SiteUrl",
+        "EveryoneExceptExternalCount",
+        "EveryoneCount",
+        "SiteLabel",
+        "PrimaryAdmin"
+      ],
+      "found": "{count} site{s} with content shared with Everyone or Everyone except external users.",
+      "pass": "No imported site shares content with Everyone or Everyone except external users.",
+      "impact": "Every employee, and Copilot answering any employee, can open this content without being given access.",
+      "fix": "Remove the Everyone grants, starting with the most sensitive sites, and give access to the groups that need it.",
+      "command": "SharePoint admin center: Reports, Data access governance, Content shared with Everyone except external users",
+      "phase": "SharePoint oversharing cleanup: site review"
+    },
+    {
+      "id": "SAM-002",
+      "title": "Sites hold Anyone links",
+      "severity": "High",
+      "area": "SharePoint",
+      "effort": "Moderate",
+      "source": "Imports/AnyoneLinks.csv",
+      "check": "HasLinks -eq $true",
+      "item": "SiteUrl",
+      "evidence": [
+        "SiteUrl",
+        "LinkCount",
+        "SiteLabel",
+        "PrimaryAdmin"
+      ],
+      "found": "{count} site{s} with Anyone links.",
+      "pass": "No imported site has Anyone links.",
+      "impact": "Anyone holding one of these links can open the content with no sign-in, and links are easily forwarded.",
+      "fix": "Review the Anyone links on each site, remove those not needed, and set an expiry on the rest.",
+      "command": "SharePoint admin center: Reports, Data access governance, Sharing links, Anyone links",
+      "phase": "SharePoint oversharing cleanup: site review"
+    },
+    {
+      "id": "SAM-003",
+      "title": "Sites hold organization-wide links",
+      "severity": "Medium",
+      "area": "SharePoint",
+      "effort": "Moderate",
+      "source": "Imports/OrganizationLinks.csv",
+      "check": "HasLinks -eq $true",
+      "item": "SiteUrl",
+      "evidence": [
+        "SiteUrl",
+        "LinkCount",
+        "SiteLabel",
+        "PrimaryAdmin"
+      ],
+      "found": "{count} site{s} with People in your organization links.",
+      "pass": "No imported site has People in your organization links.",
+      "impact": "Any employee with the link can open the content, and Copilot can surface it once someone has used the link.",
+      "fix": "Replace organization-wide links on sensitive sites with links for specific people, and make specific people the default.",
+      "command": "SharePoint admin center: Reports, Data access governance, Sharing links, People in your organization links",
       "phase": "SharePoint oversharing cleanup: site review"
     }
   ]

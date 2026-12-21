@@ -1,0 +1,54 @@
+{
+  "_comment": [
+    "How lib\\Imports.psm1 reads the SharePoint Advanced Management data access governance reports that the operator downloads into <run folder>\\Imports\\SharePointAdvancedManagement\\ (see ManualSteps.md). Data only: nothing here is run.",
+    "reports: tried in order. A file is classified by its file name: lowercased, with everything but letters and digits removed, it must contain one of fileKeywords. A file that matches none is listed as Unrecognized in raw\\Imports\\ReportFiles.csv, with the advice to rename it so its name starts with the report name (for example AnyoneLinks.csv).",
+    "fields: each normalized column and the report column headers it is read from, compared lowercased with everything but letters and digits removed. The first header in the list that the file has wins, so put specific names before generic ones.",
+    "VERIFY: the downloaded file names and every header name. They are taken from the portal's report columns as documented, but have not been checked against a real download. Add any header a real report uses to the right list, with a contoso test."
+  ],
+  "folder": "SharePointAdvancedManagement",
+  "reports": [
+    {
+      "name": "EveryoneGrants",
+      "output": "EveryoneGrants.csv",
+      "description": "Content shared with Everyone except external users",
+      "fileKeywords": [ "everyoneexceptexternal", "eeeu", "everyone" ]
+    },
+    {
+      "name": "SitePermissions",
+      "output": "SitePermissions.csv",
+      "description": "Site permissions (oversharing baseline)",
+      "fileKeywords": [ "sitepermission", "permission", "oversharing", "baseline" ]
+    },
+    {
+      "name": "AnyoneLinks",
+      "output": "AnyoneLinks.csv",
+      "description": "Sharing links: Anyone links",
+      "fileKeywords": [ "anyone", "anonymous" ]
+    },
+    {
+      "name": "ExternalLinks",
+      "output": "ExternalLinks.csv",
+      "description": "Sharing links: Specific people links shared externally",
+      "fileKeywords": [ "externallinks", "specificpeople", "sharedexternally", "external" ]
+    },
+    {
+      "name": "OrganizationLinks",
+      "output": "OrganizationLinks.csv",
+      "description": "Sharing links: People in your organization links",
+      "fileKeywords": [ "organizationlinks", "peopleinyourorganization", "peopleinyourorg", "organization", "orgwide", "company" ]
+    }
+  ],
+  "fields": {
+    "SiteUrl": [ "siteurl", "siteaddress", "sitelink", "url" ],
+    "SiteName": [ "sitename", "sitetitle", "title", "name" ],
+    "SiteTemplate": [ "sitetemplate", "template", "sitetype" ],
+    "PrimaryAdmin": [ "primaryadminemail", "primaryadmin", "primaryowneremail", "primaryowner", "siteowneremail", "siteowner", "owner" ],
+    "SiteLabel": [ "sitesensitivitylabel", "sitesensitivity", "sensitivitylabel", "sitelabel", "label" ],
+    "LinkCount": [ "numberofsharinglinks", "sharinglinkscount", "sharinglinks", "numberoflinks", "linkscreated", "linkcount", "countoflinks", "anyonelinks", "peopleinyourorganizationlinks", "specificpeoplelinks", "links" ],
+    "EveryoneExceptExternalCount": [ "everyoneexceptexternaluserspermissioncount", "eeeupermissioncount", "numberofitemssharedwitheeeu", "itemssharedwitheeeu", "eeeuitemcount", "eeeucount", "everyoneexceptexternalusers", "eeeu" ],
+    "EveryoneCount": [ "everyonepermissioncount", "everyonecount", "everyone" ],
+    "UserCount": [ "numberofuserswithaccess", "totaluserswithaccess", "userswithaccess", "numberofusers", "usercount", "users" ],
+    "GuestCount": [ "guestuserpermissioncount", "numberofguests", "guestcount", "externalparticipants", "externaluserscount", "externalusers", "guests" ],
+    "UniquePermissionCount": [ "itemswithuniquepermissions", "numberofuniquepermissions", "uniquepermissionscount", "uniquepermissions" ]
+  }
+}

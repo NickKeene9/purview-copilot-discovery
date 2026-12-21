@@ -22,7 +22,9 @@ One command collects what is needed to plan a Purview sensitivity label simplifi
 
 After the collectors it writes:
 
-- `Findings.xlsx`: the remediation tracker. 47 rules (licensing, audit, labels, DLP, SharePoint, retention, identity) in plain language: what we found, why it matters, the fix, effort, and columns for owner, status, and notes, plus every evidence item, the checks that passed, and the checks that did not run. Needs the optional ImportExcel module (no Excel, no COM).
+- `Findings.xlsx`: the remediation tracker. 50 rules (licensing, audit, labels, DLP, SharePoint, retention, identity) in plain language: what we found, why it matters, the fix, effort, and columns for owner, status, and notes, plus every evidence item, the checks that passed, and the checks that did not run. Needs the optional ImportExcel module (no Excel, no COM).
+- `Findings-Client.xlsx`: the same workbook for the client's IT contact, with a short cover sheet and no fix commands or rule IDs.
+- SharePoint Advanced Management reports you download into `Imports\SharePointAdvancedManagement\` (see `ManualSteps.md`) are read on the next run or `-ReportOnly`, and add checks for sites shared with Everyone, Anyone links, and organization-wide links. A report from another tenant is refused.
 - `Findings.md`: a short read of the same results. `Findings.csv` and `findings\<RuleId>.csv`: every field and every evidence item as CSV.
 - Checks for a feature the tenant is not licensed for report **Not licensed**, with the license that would unlock it, never a failure.
 - `Summary.md` and `Summary.csv`: section results, key counts, finding counts, and the rerun command for anything that did not succeed.
@@ -76,7 +78,7 @@ Add the optional collectors with `-IncludeContentExplorer` and `-IncludeActivity
 | `-IncludeContentExplorer` | Run the optional, experimental label item count collector. |
 | `-IncludeActivityExplorer` | Run the optional, experimental label activity collector (last 30 days). |
 | `-BrowserAuth` | Fallback sign-in: adds `-DisableWAM` to the Exchange and IPPS sign-ins and `-UseSystemBrowser $true` to SharePoint. The default is WAM. |
-| `-ReportOnly` | With `-ResumeFolder`: sign in to nothing and run no collector. Rebuilds the join, the findings, `Findings.xlsx`, and packaging from the raw data already in the folder. The tenant name is read from the folder. |
+| `-ReportOnly` | With `-ResumeFolder`: sign in to nothing and run no collector. Rebuilds the join, the imported reports, the findings, both workbooks, and packaging from the data already in the folder. The tenant name is read from the folder. |
 | `-InstallMissing` | Install missing modules (and the optional ImportExcel) for the current user during preflight. |
 | `-Zip` | Zip the run folder after packaging, to `<run folder>.zip` next to it. |
 | `-CollectorTimeoutMinutes` | Minutes each collector may run before it is stopped and marked `TimedOut`. Default 30. |
@@ -89,10 +91,10 @@ Exit codes: `0` every section, the findings, and packaging succeeded; `1` someth
 
 ```
 <TenantName>_<yyyyMMdd-HHmm>\
-  Summary.md  Summary.csv  Findings.xlsx  Findings.md  Findings.csv  ManualSteps.md
+  Summary.md  Summary.csv  Findings.xlsx  Findings-Client.xlsx  Findings.md  Findings.csv  ManualSteps.md
   RunManifest.json  Hashes.csv
   findings\<RuleId>.csv
-  raw\Licensing\  raw\Purview\  raw\SharePoint\  raw\Joined\  raw\ContentExplorer\  raw\ActivityExplorer\
+  raw\Licensing\  raw\Purview\  raw\SharePoint\  raw\Joined\  raw\Imports\  raw\ContentExplorer\  raw\ActivityExplorer\
   status\  logs\  Imports\
 ```
 
@@ -110,7 +112,7 @@ If a section fails, times out, or ends `Partial`, the console prints the exact c
 
 Add `-BrowserAuth` if the sign-in window keeps failing. The join, findings, workbook, summary, manual steps, manifest, and hashes are rebuilt from the whole folder after every rerun.
 
-To rebuild only the reports, with no sign-in (for example after installing ImportExcel, or after a rules change):
+To rebuild only the reports, with no sign-in (for example after saving the SharePoint Advanced Management reports in `Imports\`, after installing ImportExcel, or after a rules change):
 
 ```powershell
 .\Invoke-PurviewDiscovery.ps1 -ReportOnly -ResumeFolder .\Output\contoso_20260101-0900

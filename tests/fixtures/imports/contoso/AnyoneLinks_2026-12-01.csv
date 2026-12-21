@@ -1,0 +1,7 @@
+﻿Sharing links report: Anyone links
+Generated 2026-12-01 (fictional contoso data)
+
+Site name,Site URL,Site template,Primary admin,Primary admin email,Site sensitivity,Number of sharing links
+Communication site,https://contoso.sharepoint.com/,SITEPAGEPUBLISHING#0,MOD Administrator,admin@contoso.com,,3
+Marketing,https://contoso.sharepoint.com/sites/Marketing,STS#3,Alex Wilber,alex.wilber@contoso.com,General,"1,204"
+Total,,,,,,"1,207"

@@ -48,8 +48,8 @@ Every section that was run succeeded.
 
 | Status | Count |
 |---|---|
-| High | 11 |
-| Medium | 12 |
+| High | 13 |
+| Medium | 13 |
 | Low | 5 |
 | Info | 6 |
 | Not licensed | 0 |

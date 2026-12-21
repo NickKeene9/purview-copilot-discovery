@@ -1,0 +1,3 @@
+"SiteUrl","SiteName","SiteTemplate","PrimaryAdmin","SiteLabel","LinkCount","HasLinks","SourceFile"
+"https://contoso.sharepoint.com/","Communication site","SITEPAGEPUBLISHING#0","admin@contoso.com","","3","True","AnyoneLinks_2026-12-01.csv"
+"https://contoso.sharepoint.com/sites/Marketing","Marketing","STS#3","alex.wilber@contoso.com","General","1204","True","AnyoneLinks_2026-12-01.csv"

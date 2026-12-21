@@ -370,7 +370,7 @@ Describe 'Get-FindingSeverityCount' {
         $counts.Available | Should -BeTrue
         $map = @{}
         foreach ($row in $counts.Rows) { $map[$row.Name] = $row.Count }
-        $map['High'] + $map['Medium'] + $map['Low'] + $map['Info'] | Should -Be 34
+        $map['High'] + $map['Medium'] + $map['Low'] + $map['Info'] | Should -Be 37
         $map['Passed'] | Should -Be 13
         $map['Not licensed'] | Should -Be 0
         $map['Not checked'] | Should -Be 0

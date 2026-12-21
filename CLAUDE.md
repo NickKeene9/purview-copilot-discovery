@@ -15,7 +15,7 @@ Output goes to a timestamped folder on the machine that runs the script. Output 
 ## Non-negotiable rules
 
 1. **Read-only, always.** No script in this repo may change tenant state. Tenant cmdlets are limited to the verbs `Get`, `Export`, `Connect`, `Disconnect`, and `Test`. `Invoke-MgGraphRequest` may only use `-Method GET`. The operator signs in as a Global Administrator, so the code itself has to enforce read-only. A Pester test enforces this (see Testing).
-2. **No client data in the repo.** All examples, test fixtures, mocks, and docs use the fictional tenant `contoso` and fictional names only. Never add real tenant names, domains, UPNs, GUIDs from a real tenant, counts, or findings. `Output/` and `Imports/` are gitignored.
+2. **No client data in the repo.** All examples, test fixtures, mocks, and docs use the fictional tenant `contoso` and fictional names only. Never add real tenant names, domains, UPNs, GUIDs from a real tenant, counts, or findings. `Output/` and `Imports/` are gitignored (only `tests/fixtures/**/Imports/`, which holds contoso data, is re-included).
 3. **Never use em dashes** (U+2014) in code, comments, docs, generated reports, or console output. Use commas, colons, parentheses, or separate sentences. A Pester test scans the repo for U+2014 and fails on any match.
 4. **Windows PowerShell 5.1** is the target runtime. The SharePoint Online module is most reliable there. Do not use PowerShell 7-only syntax (no `??`, no `?.`, no ternary, no `ForEach-Object -Parallel`, no `&&` or `||` chaining).
 5. **One failure never stops the run.** Every data point is collected in its own try/catch. Failures are logged as warnings with the cmdlet and error message, recorded in the section status, and the run continues.
@@ -35,7 +35,7 @@ The orchestrator:
 - Runs collectors one at a time in this order: Licensing (Graph), Purview (Exchange + IPPS), SharePoint (SPO), then optional collectors.
 - Applies a per-collector timeout (default 30 minutes, parameter `-CollectorTimeoutMinutes`). On timeout it kills the child process, marks the section `TimedOut`, and continues.
 - Reads each collector's `status\<Name>.json` when it finishes.
-- Once all collectors have finished, builds the joined site data (`lib\Join.psm1`), runs the findings engine, writes `Findings.xlsx` (`lib\Workbook.psm1`), and packages the run.
+- Once all collectors have finished, builds the joined site data (`lib\Join.psm1`), reads the imported SharePoint Advanced Management reports (`lib\Imports.psm1`), runs the findings engine, writes `Findings.xlsx` and `Findings-Client.xlsx` (`lib\Workbook.psm1`), and packages the run.
 
 ### Orchestrator parameters
 
@@ -50,7 +50,7 @@ The orchestrator:
 | `-IncludeContentExplorer` | Run the optional label item count collector. |
 | `-IncludeActivityExplorer` | Run the optional label activity collector (last 30 days). |
 | `-BrowserAuth` | Fallback: add `-DisableWAM` to Exchange/IPPS connects and `-UseSystemBrowser $true` to SPO. Default is WAM. |
-| `-ReportOnly` | With `-ResumeFolder` (mandatory then): no sign-in, no preflight, no collector. Rebuilds the join, findings, `Findings.xlsx`, and packaging from the raw data in the folder. The tenant comes from `status\Run.json` or the folder name; a mismatch with `-TenantName`, or no tenant at all, exits 2. |
+| `-ReportOnly` | With `-ResumeFolder` (mandatory then): no sign-in, no preflight, no collector. Rebuilds the join, the imported reports, findings, both workbooks, and packaging from the data in the folder. The tenant comes from `status\Run.json` or the folder name; a mismatch with `-TenantName`, or no tenant at all, exits 2. |
 | `-InstallMissing` | Install missing modules (CurrentUser scope) during preflight, including the optional ImportExcel. |
 | `-Zip` | Zip the run folder after packaging. |
 | `-CollectorTimeoutMinutes` | Default 30. |
@@ -161,6 +161,15 @@ Keep the tenant ID: the findings engine and Content Explorer parsing need it, be
 
 `lib\Join.psm1` writes `raw\Joined\Sites.csv` and `status\Joined.json`: every SharePoint site joined with its Microsoft 365 group from `GroupOwners.csv`, plus `IsSystemSite` (from `rules\system-sites.json`, templates and URL patterns SharePoint manages itself), `EffectiveOwner`, `NoEffectiveOwner`, `IsGroupSite`, `GroupVisibility`, `GroupOwnerCount`, and `GroupGuestCount`. The site rules (SPO-009 to SPO-015) read this file, and system sites are left out of the ownerless, stale, label, and sharing rules. The join reruns with findings on every invocation.
 
+### Imported reports (after the join)
+
+The SharePoint Advanced Management data access governance reports have no read-only cmdlet. The operator downloads them as CSV into `<run folder>\Imports\SharePointAdvancedManagement\` (ManualSteps.md says how), and `lib\Imports.psm1` reads them on every invocation, including `-ReportOnly`:
+
+- Each file is classified by its file name (`fileKeywords` in `rules\imports-map.json`), and its columns are mapped to fixed names through header aliases in the same file (`# VERIFY:` the real file names and headers). Lines above the header row and rows with no site URL are skipped.
+- Output, in `raw\Imports\`: `ReportFiles.csv` (every file, the report it was read as, the columns used and not used, and a note for an unrecognized or unreadable file), and one file per imported report: `AnyoneLinks.csv`, `OrganizationLinks.csv`, `ExternalLinks.csv`, `SitePermissions.csv`, and `EveryoneGrants.csv` (from the EEEU report and the Everyone columns of the site permissions report). Status in `status\Imports.json`.
+- A report file exists only when that report was imported, so a missing file means Not checked and an empty one means passed. Earlier output is removed first.
+- A report whose sites are all outside `<TenantName>.sharepoint.*` fails its data point (another tenant's report is never mixed in); a few outside sites (multi-geo) only warn. A report that cannot be read fails its own data point and names the file.
+
 ### Optional collectors (opt-in, mark as experimental in docs)
 
 - **ContentExplorer** (`-IncludeContentExplorer`, IPPS session): label item counts by workload through `Export-ContentExplorerData -TagType Sensitivity`. Fetch counts with the smallest page size the cmdlet allows instead of paging every item. Output `LabelItemCounts.csv` (label path or raw GUID, workload, count, IsExternalLabel, IsDirectEncryption). An unresolvable GUID is an external organization's label. A GUID equal to the tenant ID is direct encryption. `# VERIFY:` paging and count behavior and the role required (Content Explorer List Viewer).
@@ -191,6 +200,8 @@ Rule schema (plain language, so the workbook reads well for a non-specialist):
 }
 ```
 
+- No rule text names another rule ID, because the client workbook shows none.
+- Sources are `<Section>/<File>.csv` under `raw\`, where the section is a collector, `Joined`, or `Imports`.
 - `title`: 8 words or fewer. `impact` and `fix`: one sentence of 25 words or fewer each, no cmdlets. Tests enforce these limits.
 - `area`: Licensing, Audit, Labels, DLP, SharePoint, Retention, Identity. `effort`: Quick, Moderate, Project.
 - `found` (`{count}` and `{s}` placeholders) and `pass` are the text shown when the rule fires and when it passes.
@@ -238,6 +249,9 @@ Initial rules (Severity: High, Medium, Low, Info):
 | RET-002 | No retention policy covers Copilot interactions (Teams chats location) | Low |
 | IRM-001 | Azure RMS licensing is off | High |
 | ID-001 | A guest holds a Copilot license | High |
+| SAM-001 | Imported reports: sites with content shared with Everyone or Everyone except external users | High |
+| SAM-002 | Imported reports: sites with Anyone links | High |
+| SAM-003 | Imported reports: sites with People in your organization links | Medium |
 | SPO-001 | EnableAIPIntegration false | High |
 | SPO-002 | Tenant sharing allows Anyone links | High |
 | SPO-003 | Default link type is Anyone or Organization-wide, or default permission is Edit | High |
@@ -256,6 +270,7 @@ Initial rules (Severity: High, Medium, Low, Info):
 
 Outputs:
 - `Findings.xlsx` (optional, ImportExcel): the remediation tracker. Sheets Summary, Findings (one row per issue with severity fill, area, effort, found, impact, fix, command, and Owner, Status, Notes columns; Status is a list: Open, In progress, Done, Accepted risk), Evidence, Passed, and Not checked. Written with EPPlus cell values only (never formulas, no COM), so tenant text starting with `=` stays text.
+- `Findings-Client.xlsx` (optional, ImportExcel): the copy for the client's IT contact. A short Cover sheet (tenant, date, read-only method, a confidentiality note, how to use the sheets, counts, status legend) in place of Summary, no Command or Rule ID columns, the Evidence sheet keyed by the issue number on the Findings sheet, and Not checked reasons in plain words with no file paths or rerun commands.
 - `Findings.md`: a short read (counts, top issues, other issues, not checked).
 - `Findings.csv`: every field of every rule. `findings\<RuleId>.csv`: every evidence item.
 - Rule results: Fired, NotFired, NotLicensed (shown as Not licensed), NotEvaluated, Error (both shown as Not checked). Text never says a check "failed".
@@ -267,7 +282,7 @@ After findings:
 - `ManualSteps.md`, copied from `templates\` with the tenant name filled in. It lists the portal-only items and where to save each export, in `<run folder>\Imports\`:
   - Content explorer label counts and export (if the optional collector was not run)
   - Activity explorer label activity (if the optional collector was not run)
-  - SharePoint Advanced Management data access governance reports (site permissions, sharing links, oversharing baseline)
+  - SharePoint Advanced Management data access governance reports (site permissions, sharing links, oversharing baseline). Saved CSVs are read into `raw\Imports\` by the next run or `-ReportOnly`.
   - DSPM for AI oversharing assessment
   - Screenshots of the Global label policy settings page and each DLP policy summary
   - Rights Management super user feature status (requires the AIPService module, out of scope for v1)
@@ -279,10 +294,10 @@ Final run folder layout:
 
 ```
 <TenantName>_<yyyyMMdd-HHmm>\
-  Summary.md  Summary.csv  Findings.xlsx  Findings.md  Findings.csv  ManualSteps.md
+  Summary.md  Summary.csv  Findings.xlsx  Findings-Client.xlsx  Findings.md  Findings.csv  ManualSteps.md
   RunManifest.json  Hashes.csv
   findings\<RuleId>.csv
-  raw\Licensing\  raw\Purview\  raw\SharePoint\  raw\Joined\  raw\ContentExplorer\  raw\ActivityExplorer\
+  raw\Licensing\  raw\Purview\  raw\SharePoint\  raw\Joined\  raw\Imports\  raw\ContentExplorer\  raw\ActivityExplorer\
   status\  logs\  Imports\
 ```
 
@@ -295,17 +310,17 @@ purview-copilot-discovery/
   collectors/   Licensing.ps1  Purview.ps1  SharePoint.ps1  ContentExplorer.ps1  ActivityExplorer.ps1
   lib/          Common.psm1  Findings.psm1  Checks.ps1  Preflight.ps1  Package.ps1
                 Licensing.psm1  Purview.psm1  SharePoint.psm1  Explorer.psm1
-                Join.psm1  Workbook.psm1  OutputColumns.json
-  rules/        findings.json  license-map.json  system-sites.json
+                Join.psm1  Imports.psm1  Workbook.psm1  OutputColumns.json
+  rules/        findings.json  license-map.json  system-sites.json  imports-map.json
   templates/    ManualSteps.md  Findings.md.template  Summary.md.template
   tests/        ReadOnly.Tests.ps1  NoEmDash.Tests.ps1  Findings.Tests.ps1  Common.Tests.ps1
-                Columns.Tests.ps1  Join.Tests.ps1  Workbook.Tests.ps1  (and one per collector)
+                Columns.Tests.ps1  Join.Tests.ps1  Imports.Tests.ps1  Workbook.Tests.ps1  (and one per collector)
   tests/fixtures/contoso/   (fictional sample raw files for findings tests)
   docs/         Roles.md  Troubleshooting.md  Output.md  AddingRules.md
   .gitignore    README.md  LICENSE  CHANGELOG.md  CLAUDE.md
 ```
 
-`.gitignore` must include `Output/`, `**/Imports/`, `*.transcript.txt`, `*.zip`, and `*.log`.
+`.gitignore` must include `Output/`, `**/Imports/`, `*.transcript.txt`, `*.zip`, and `*.log`, with only `!tests/fixtures/**/Imports/` re-included.
 
 ## Testing
 
@@ -313,7 +328,8 @@ Pester 5, runnable with no tenant connection:
 - **ReadOnly.Tests.ps1:** parse every `.ps1` and `.psm1` with the PowerShell AST. Fail if any command uses a verb outside the allowlist, unless it is a local-only cmdlet on an explicit allowlist (`New-Item`, `Out-File`, `Export-Csv`, `Add-Content`, `Set-Content` for files under the run folder, `Start-Process`, `Start-Transcript`, `Stop-Transcript`, `New-Object`, `Compress-Archive`, `Get-FileHash`, `Unblock-File`, `Install-Module`, `Import-Module`, `Set-ExecutionPolicy -Scope Process`, `Write-*`, `ConvertTo-*`, `ConvertFrom-*`, `Select-*`, `Sort-*`, `Group-*`, `Measure-*`, `Where-*`, `ForEach-*`). Also fail on any `Invoke-MgGraphRequest` without `-Method GET` and on any `Invoke-Expression`. Keep the allowlist in `tests\allowlist.json` with a comment for each entry.
 - **NoEmDash.Tests.ps1:** fail if any tracked file contains U+2014.
 - **Findings.Tests.ps1:** run every rule against `tests\fixtures\contoso\` and the `remediated`, `unconfigured`, and `variant` scenarios in `tests\fixtures\findings\`, and assert the exact set that fires. Every rule needs at least one fixture that triggers it and one that does not. Also enforces the plain-language limits.
-- **Workbook.Tests.ps1:** sheets, columns, formatting, and formula injection. Skipped when ImportExcel is not installed.
+- **Workbook.Tests.ps1:** sheets, columns, formatting, formula injection, and the client copy (no commands or rule IDs anywhere). The file tests are skipped when ImportExcel is not installed.
+- **Imports.Tests.ps1:** the committed `raw\Imports\` fixtures must match what the parser builds from the report files in `tests\fixtures\imports\`, plus classification, header mapping, unreadable and foreign-tenant reports, and stale output.
 - **Common.Tests.ps1:** unit tests for helpers, including `Get-LabelPathMap` with duplicate sub-label names under different parents.
 
 Also run PSScriptAnalyzer with default rules, and fix every warning or justify the suppression inline.

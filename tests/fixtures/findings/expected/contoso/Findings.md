@@ -2,7 +2,7 @@
 
 Generated 2026-12-01T00:00:00Z by purview-copilot-discovery 0.0.0-test. Read-only: nothing was changed in the tenant. This report contains client data.
 
-**34 issues:** 11 high, 12 medium, 5 low, 6 info. 13 passed, 0 not licensed, 0 not checked.
+**37 issues:** 13 high, 13 medium, 5 low, 6 info. 13 passed, 0 not licensed, 0 not checked.
 
 ## Top issues
 
@@ -25,6 +25,14 @@ Fix: Remove Copilot from guest accounts, and from any group that licenses guests
 **Copilot users lack the Purview license** (LIC-003)  
 What we found: 2 Copilot users without the plan for Copilot DLP and auto-labeling.  
 Fix: License the CopilotDlp plan (see rules\\license-map.json) for every Copilot user, or remove Copilot from users who cannot be licensed.
+
+**Sites shared with Everyone** (SAM-001)  
+What we found: 3 sites with content shared with Everyone or Everyone except external users.  
+Fix: Remove the Everyone grants, starting with the most sensitive sites, and give access to the groups that need it.
+
+**Sites hold Anyone links** (SAM-002)  
+What we found: 2 sites with Anyone links.  
+Fix: Review the Anyone links on each site, remove those not needed, and set an expiry on the rest.
 
 **Labels not integrated with SharePoint** (SPO-001)  
 What we found: EnableAIPIntegration is false.  
@@ -60,6 +68,7 @@ Fix: Lower sharing on each site to guests or organization only, keeping Anyone l
 | Medium | Encrypted labels use user-defined permissions (LBL-002) | Change each label to assign permissions to a mail-enabled security group, or retire it once it holds no items. |
 | Medium | Highly Confidential encrypted to named individuals (LBL-007) | Grant rights to a closed mail-enabled security group, remove individual entries, and use the super user feature for recovery. |
 | Medium | Copilot assigned directly instead of by group (LIC-002) | Add these users to the Copilot licensing group, confirm the group assignment is active, then remove the direct assignment. |
+| Medium | Sites hold organization-wide links (SAM-003) | Replace organization-wide links on sensitive sites with links for specific people, and make specific people the default. |
 | Medium | Anyone links last more than 30 days (SPO-004) | Require Anyone links to expire in 30 days or fewer. |
 | Medium | Guest access never expires (SPO-005) | Require guest access to expire after 60 days or fewer. |
 | Medium | Guests can reshare content (SPO-006) | Prevent guests from resharing content they do not own. |
@@ -75,7 +84,7 @@ Fix: Lower sharing on each site to guests or organization only, keeping Anyone l
 | Info | Too many labels or sub-labels published (LBL-001) | Simplify to Public, General, Confidential, and Highly Confidential, unpublishing unused sub-labels first. |
 | Info | A default label is a sub-label (LBL-004) | Rename the default label to General (display name only), so existing items and defaults keep the same label ID. |
 | Info | No mandatory labeling or default label (LBL-010) | Set General as the default label for documents and email in each label policy, or make labeling mandatory. |
-| Info | Purview seats purchased and assigned differ (LIC-004) | Assign the remaining seats to Copilot users first (see LIC-003), or reduce the subscription at renewal. |
+| Info | Purview seats purchased and assigned differ (LIC-004) | Assign the remaining seats to Copilot users who lack the Purview license first, or reduce the subscription at renewal. |
 | Info | Group sites have guest members (SPO-015) | Review guest members with each group owner and remove guests who no longer need access. |
 
 ## Not checked

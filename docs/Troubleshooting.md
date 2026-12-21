@@ -102,6 +102,17 @@ The tenant does not hold a license for that feature (for example Copilot DLP, au
 
 Run `-ReportOnly -ResumeFolder <path>`. The tenant name is taken from the folder; if you also pass `-TenantName` and it does not match, nothing runs (exit code 2).
 
+## An imported report is Unrecognized, or its check stays Not checked
+
+The SharePoint Advanced Management reports are read from `Imports\SharePointAdvancedManagement\` by file name. Open `raw\Imports\ReportFiles.csv`:
+
+- `Unrecognized`: the file name does not say which report it is. Rename it to start with `AnyoneLinks`, `OrganizationLinks`, `ExternalLinks`, `EveryoneGrants`, or `SitePermissions`, then rebuild with `-ReportOnly`.
+- `Unsupported`: the file is not CSV. Download it again as CSV.
+- A Note that says no site URL column was found: the report's column names differ from `rules\imports-map.json`. Add the URL column's header to `SiteUrl` there.
+- `Every site in this report is outside <tenant>.sharepoint.com` in `status\Imports.json`: the file came from another tenant (an easy mistake with several admin sessions open). Delete it, download the report from this tenant, and rebuild.
+
+A check whose report was never saved shows Not checked, not Passed. That is on purpose.
+
 ## Other messages
 
 | Message or state | Meaning | Fix |

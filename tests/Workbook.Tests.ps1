@@ -70,7 +70,7 @@ Describe 'Workbook data' {
         foreach ($row in $script:Data['Summary']) { if ($row['Item']) { $summary[$row['Item']] = $row['Value'] } }
         $summary['Tenant'] | Should -Be 'contoso'
         $summary['Issues'] | Should -Be ([string]@($script:Data['Findings']).Count)
-        $summary['  High'] | Should -Be '11'
+        $summary['  High'] | Should -Be '13'
         $summary['  SharePoint'] | Should -Not -BeNullOrEmpty
         foreach ($status in @('Issue', 'Pass', 'Not licensed', 'Not checked')) { $summary.ContainsKey('  ' + $status) | Should -BeTrue -Because $status }
     }
@@ -147,5 +147,112 @@ Describe 'Findings.xlsx file' -Skip:(-not $script:HaveImportExcel) {
         $cell.Count | Should -Be 1
         $script:Sheet.Cells[$cell[0], 5].Formula | Should -BeNullOrEmpty
         $script:Sheet.Cells[$cell[0], 5].Hyperlink | Should -BeNullOrEmpty
+    }
+}
+
+Describe 'Client workbook data' {
+    BeforeAll {
+        $script:Client = Get-FindingWorkbookData -Results $script:Results -TenantName 'contoso' -Version '0.0.0-test' -GeneratedUtc '2026-12-01T00:00:00Z' -Audience Client
+        $script:Commands = @($script:Results | Where-Object { $_.Command } | ForEach-Object { [string]$_.Command })
+        $script:RuleIds = @($script:Results | ForEach-Object { [string]$_.Id })
+    }
+
+    It 'has a cover sheet first, then the same sheets as Findings.xlsx' {
+        @($script:Client.Keys) | Should -Be @('Cover', 'Findings', 'Evidence', 'Passed', 'Not checked')
+    }
+
+    It 'leaves out the Command and Rule ID columns on every sheet' {
+        Get-WorkbookColumn -Sheet 'Findings' -Audience Client | Should -Be @('#', 'Severity', 'Area', 'Finding', 'What we found', 'Why it matters', 'Fix', 'Effort', 'Owner', 'Status', 'Notes')
+        Get-WorkbookColumn -Sheet 'Evidence' -Audience Client | Should -Be @('#', 'Finding', 'Item', 'Detail')
+        foreach ($sheet in @($script:Client.Keys)) {
+            foreach ($row in @($script:Client[$sheet])) {
+                @($row.Keys) | Should -Not -Contain 'Command' -Because $sheet
+                @($row.Keys) | Should -Not -Contain 'Rule ID' -Because $sheet
+            }
+        }
+    }
+
+    It 'never shows a fix command or a rule ID anywhere' {
+        foreach ($sheet in @($script:Client.Keys)) {
+            foreach ($row in @($script:Client[$sheet])) {
+                foreach ($value in @($row.Values | ForEach-Object { [string]$_ })) {
+                    $script:Commands | Should -Not -Contain $value -Because $sheet
+                    $value | Should -Not -Match '\b[A-Z]{2,5}-[0-9]{3}\b' -Because ('{0}: {1}' -f $sheet, $value)
+                }
+            }
+        }
+    }
+
+    It 'keeps the issues in the same order, and keys the evidence by issue number' {
+        $internal = @($script:Data['Findings'])
+        $client = @($script:Client['Findings'])
+        $client.Count | Should -Be $internal.Count
+        @($client | ForEach-Object { $_['Finding'] }) | Should -Be @($internal | ForEach-Object { $_['Finding'] })
+        $titleByNumber = @{}
+        foreach ($row in $client) { $titleByNumber[[int]$row['#']] = $row['Finding'] }
+        @($script:Client['Evidence']).Count | Should -Be @($script:Data['Evidence']).Count
+        foreach ($row in @($script:Client['Evidence'])) { $titleByNumber[[int]$row['#']] | Should -Be $row['Finding'] }
+    }
+
+    It 'has a short cover with the tenant, the date, the counts, and a confidentiality note' {
+        $cover = @{}
+        foreach ($row in $script:Client['Cover']) { if ($row['Item']) { $cover[$row['Item']] = $row['Value'] } }
+        $cover['Tenant'] | Should -Be 'contoso'
+        $cover['Date'] | Should -Be '2026-12-01'
+        $cover['Method'] | Should -BeLike '*read-only*0.0.0-test*Nothing was changed*'
+        $cover['Confidential'] | Should -Not -BeNullOrEmpty
+        $cover['Issues'] | Should -Be ([string]@($script:Client['Findings']).Count)
+        @($script:Client['Cover']).Count | Should -BeLessThan 40
+    }
+
+    It 'gives Not checked reasons in plain words, with no file paths or rerun commands' {
+        $missing = @(Get-FindingResult -RunFolder (Join-Path -Path $TestDrive -ChildPath 'missing-client'))
+        $notLicensed = $missing[0].PSObject.Copy()
+        $notLicensed.Status = 'NotLicensed'
+        $notLicensed.DisplayStatus = 'Not licensed'
+        $notLicensed.Capability = 'CopilotDlp'
+        $data = Get-FindingWorkbookData -Results (@($notLicensed) + @($missing | Select-Object -Skip 1)) -TenantName 'contoso' -GeneratedUtc 'now' -Audience Client
+        $reasons = @($data['Not checked'] | ForEach-Object { [string]$_['Reason'] })
+        $reasons.Count | Should -Be $missing.Count
+        foreach ($reason in $reasons) {
+            $reason | Should -Not -Match '\\|-Section|-ReportOnly|-ResumeFolder|raw/|status'
+        }
+        $reasons | Should -Contain 'The data for this check was not collected in this run.'
+        $reasons | Should -Contain 'The SharePoint Advanced Management report this check reads was not provided.'
+        @($reasons | Where-Object { $_ -like 'Not licensed in this tenant. A license that includes it would add: DLP policies for the Microsoft 365 Copilot location*' }).Count | Should -Be 1
+    }
+}
+
+Describe 'Findings-Client.xlsx file' -Skip:(-not $script:HaveImportExcel) {
+    BeforeAll {
+        $script:ClientRun = Join-Path -Path $TestDrive -ChildPath 'client-run'
+        New-Item -ItemType Directory -Path $script:ClientRun -Force | Out-Null
+        $script:ClientWritten = Export-FindingWorkbook -RunFolder $script:ClientRun -Results $script:Results -TenantName 'contoso' -Version '0.0.0-test' -GeneratedUtc '2026-12-01T00:00:00Z' -Audience Client
+        $saved = $WarningPreference
+        $WarningPreference = 'SilentlyContinue'
+        Import-Module -Name 'ImportExcel' -WarningAction SilentlyContinue
+        $WarningPreference = $saved
+        $script:ClientPackage = New-Object -TypeName OfficeOpenXml.ExcelPackage -ArgumentList (New-Object -TypeName System.IO.FileInfo -ArgumentList (Join-Path -Path $script:ClientRun -ChildPath 'Findings-Client.xlsx'))
+    }
+
+    AfterAll {
+        if ($null -ne $script:ClientPackage) { $script:ClientPackage.Dispose() }
+    }
+
+    It 'writes Findings-Client.xlsx next to Findings.xlsx, with the cover sheet first' {
+        $script:ClientWritten.Result | Should -Be 'Success'
+        $script:ClientWritten.Path | Should -BeLike '*Findings-Client.xlsx'
+        Test-Path -LiteralPath (Join-Path -Path $script:ClientRun -ChildPath 'Findings.xlsx') | Should -BeFalse
+        @($script:ClientPackage.Workbook.Worksheets | ForEach-Object { $_.Name }) | Should -Be @('Cover', 'Findings', 'Evidence', 'Passed', 'Not checked')
+    }
+
+    It 'ends the Findings sheet at Notes, with the same formatting and status dropdown' {
+        $sheet = $script:ClientPackage.Workbook.Worksheets['Findings']
+        $sheet.Dimension.End.Column | Should -Be 11
+        $sheet.Cells[1, 11].Value | Should -Be 'Notes'
+        $sheet.Cells[1, 1].Style.Font.Bold | Should -BeTrue
+        $sheet.WorksheetXml.OuterXml | Should -BeLike '*state="frozen"*'
+        @(@($sheet.DataValidations)[0].Formula.Values) | Should -Be @('Open', 'In progress', 'Done', 'Accepted risk')
+        $sheet.PrinterSettings.Orientation | Should -Be ([OfficeOpenXml.eOrientation]::Landscape)
     }
 }

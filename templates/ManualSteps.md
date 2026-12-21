@@ -76,6 +76,14 @@ Needs SharePoint Advanced Management (included for tenants with Microsoft 365 Co
 
 A report that has never run has to be started first and can take many hours to finish. Starting a report changes no setting. Note the date each report was generated.
 
+Download each report as CSV. The tool reads them by file name, so keep a name that says which report it is, or rename it to start with `AnyoneLinks`, `OrganizationLinks`, `ExternalLinks`, `EveryoneGrants`, or `SitePermissions`. Then rebuild the report with no sign-in:
+
+```powershell
+.\Invoke-PurviewDiscovery.ps1 -ReportOnly -ResumeFolder "<this folder>"
+```
+
+The rebuild writes the reports to `raw\Imports\` and adds checks for sites shared with Everyone (SAM-001), sites with Anyone links (SAM-002), and sites with organization-wide links (SAM-003). Until a report is imported, its check shows as Not checked. `raw\Imports\ReportFiles.csv` lists every file, the report it was read as, and the columns used. A report whose sites are all on another tenant's SharePoint is refused.
+
 Why: the per-site oversharing evidence that SPOSites.csv and SPOTenant.csv cannot show.
 
 ## DSPM for AI: oversharing assessment

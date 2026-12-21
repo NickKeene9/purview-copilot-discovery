@@ -8,16 +8,16 @@ Every run writes one folder on the machine that runs it: `<OutputRoot>\<TenantNa
 
 ```
 contoso_20260101-0900\
-  Summary.md  Summary.csv  Findings.xlsx  Findings.md  Findings.csv  ManualSteps.md
+  Summary.md  Summary.csv  Findings.xlsx  Findings-Client.xlsx  Findings.md  Findings.csv  ManualSteps.md
   RunManifest.json  Hashes.csv
   findings\<RuleId>.csv
-  raw\Licensing\  raw\Purview\  raw\SharePoint\  raw\Joined\  raw\ContentExplorer\  raw\ActivityExplorer\
+  raw\Licensing\  raw\Purview\  raw\SharePoint\  raw\Joined\  raw\Imports\  raw\ContentExplorer\  raw\ActivityExplorer\
   status\  logs\  Imports\
 ```
 
 Read in this order: `Summary.md`, then `Findings.xlsx` (or `Findings.md` for a short read), then `ManualSteps.md`. The `raw\` files are the evidence behind all of them.
 
-To rebuild the join, the findings, the workbook, and packaging from the raw data with no sign-in (after a rules change, or to add Findings.xlsx once ImportExcel is installed):
+To rebuild the join, the imported reports, the findings, the workbooks, and packaging with no sign-in (after a rules change, after saving a report in `Imports\`, or to add the workbooks once ImportExcel is installed):
 
 ```powershell
 .\Invoke-PurviewDiscovery.ps1 -ReportOnly -ResumeFolder .\Output\contoso_20260101-0900
@@ -37,6 +37,7 @@ To rebuild the join, the findings, the workbook, and packaging from the raw data
 |---|---|
 | `Summary.md`, `Summary.csv` | Tenant, run times, operator, machine, the result of every section (merged across reruns, with the names of failed data points), key counts (labels, label policies, DLP policies, DLP rules, sites, Copilot users, Purview Suite users), finding counts by severity, and the exact rerun command for any section that did not succeed. `Summary.csv` has the same content as rows of Category, Name, Value, Detail. |
 | `Findings.xlsx` | The remediation tracker, written when the ImportExcel module is installed (no Excel, no COM). Sheets: **Summary** (tenant, date, version, issues by severity and by area, status legend), **Findings** (issues only, sorted by severity, then area, then rule ID: #, Severity, Area, Finding, What we found, Why it matters, Fix, Effort, Owner, Status, Notes, Command, Rule ID; Status is a dropdown of Open, In progress, Done, Accepted risk), **Evidence** (Rule ID, Finding, Item, Detail: every item, with no cap), **Passed** (Rule ID, Area, Check, Result), and **Not checked** (Rule ID, Area, Check, Status, Reason). Header rows are frozen and filtered, severity cells are colored, and every sheet prints landscape, one page wide. Every cell is plain text: tenant text that starts with `=` never becomes a formula. Without ImportExcel the run warns once, with the install command, and writes everything else. |
+| `Findings-Client.xlsx` | The copy to hand to the client's IT contact, written with Findings.xlsx. A short **Cover** sheet in place of Summary (tenant, date, a read-only note, a confidentiality note, what each sheet is for, issue counts, status legend), then **Findings**, **Evidence**, **Passed**, and **Not checked** with no Command or Rule ID columns. Evidence rows carry the issue number (#) from the Findings sheet, and Not checked reasons are plain words with no file paths or rerun commands. Same formatting and Status dropdown as Findings.xlsx. |
 | `Findings.md` | A short read: one count line, the High issues with what we found and the fix, a table of the other issues, and the checks that did not run. No commands and no evidence lists: those are in Findings.xlsx and Findings.csv. |
 | `Findings.csv` | Every field of every rule, one row per rule: Id, Severity, Area, Status, DisplayStatus, Title, Found, Effort, Source, EvidenceCount, Evidence (the first 10 items, then `plus N more (see Evidence sheet)`), Detail, Impact, Fix, Command, Capability, Phase. |
 | `findings\<RuleId>.csv` | The full evidence of each issue: RuleId, Finding, Item, Detail. Only issues get a file; a file for a rule that no longer fires is removed when the findings are rebuilt. |
@@ -122,6 +123,19 @@ Built by the orchestrator after the collectors, from files already in the folder
 
 Without `GroupOwners.csv` the group columns are blank and the console says to rerun Licensing. Without `SPOSites.csv` the join fails and the SharePoint site rules report Not checked.
 
+## raw\Imports\ (imported reports, no sign-in)
+
+Read by the orchestrator on every invocation, including `-ReportOnly`, from the CSV reports saved in `Imports\SharePointAdvancedManagement\` (see ManualSteps.md). Each file is matched to a report by its file name, and its columns are mapped to the fixed names below through `rules\imports-map.json`. `status\Imports.json` records the result.
+
+| File | Contents |
+|---|---|
+| `ReportFiles.csv` | Every file in the Imports folder: File, Report (the report it was read as, `Unrecognized` for a file name that names no report, `Unsupported` for a file that is not CSV), Rows, MatchedColumns (field = report column), UnmatchedColumns, Note. Always written. |
+| `AnyoneLinks.csv`, `OrganizationLinks.csv`, `ExternalLinks.csv` | One row per site in the Anyone, People in your organization, and Specific people (shared externally) sharing link reports: SiteUrl, SiteName, SiteTemplate, PrimaryAdmin, SiteLabel, LinkCount, HasLinks, SourceFile. HasLinks is `True` unless the report gives a count of 0. |
+| `SitePermissions.csv` | One row per site in the site permissions (oversharing baseline) report: the site columns, UserCount, GuestCount, EveryoneExceptExternalCount, EveryoneCount, UniquePermissionCount, HasEveryoneGrant, SourceFile. |
+| `EveryoneGrants.csv` | One row per site from the Everyone except external users report and the Everyone columns of the site permissions report: the site columns, EveryoneExceptExternalCount, EveryoneCount, HasEveryoneGrant, Report (which report the row came from), SourceFile. |
+
+A report file is written only when that report was imported, so its rule shows Not checked until then, and passes when the report is imported and lists nothing. Rows with no site URL (totals, notes) are skipped, and when a site is in two files of the same report the newest file wins. A report whose sites are all outside `<TenantName>.sharepoint.com` is refused, so another tenant's report is never mixed in. Earlier `raw\Imports\` files are removed first, so a report taken out of the Imports folder leaves the findings too.
+
 ## raw\ContentExplorer\ (optional, experimental)
 
 | File | Contents |
@@ -152,6 +166,7 @@ Without `GroupOwners.csv` the group columns are blank and the console says to re
 |---|---|
 | `<Section>.json` | Section, Result (`Success`, `Partial`, `Failed`, `TimedOut`), StartTimeUtc, EndTimeUtc, Error, and one entry per data point: Name, Result (`Success`, `Failed`, `NotLicensed`), RowCount, OutputFile, RawOutputFile, Cmdlet, Error, DurationSeconds. Saved after every data point, so a crash or timeout still leaves a record. A `NotLicensed` entry keeps the cmdlet's own error text in Error. |
 | `Joined.json` | The join step's result, in the same shape. |
+| `Imports.json` | The import step's result, in the same shape: one data point for the file list and one for each imported report. A report that could not be read, or belongs to another tenant, is a failed data point with the file name in Error. |
 | `Run.json` | Tenant name, run ID, creation time, and one record per invocation of the orchestrator (start, end, operator, machine, PowerShell version, parameters, modules, section results, findings and packaging results). Used to check that `-ResumeFolder` belongs to the same tenant. |
 
 A section is `Success` when every data point succeeded or was not licensed, `Failed` when every data point failed (or none ran), and `Partial` otherwise. Open its status file to see which, and why.
@@ -173,4 +188,4 @@ A section is `Success` when every data point succeeded or was not licensed, `Fai
 | `Imports\Screenshots\` | Global label policy settings and each DLP policy summary |
 | `Imports\RightsManagement\` | Rights Management super user feature status (AIPService module, out of scope for v1) |
 
-`Hashes.csv` is taken at the end of a run, before these files are added. Rerun any one section into the folder afterward to include them.
+`Hashes.csv` is taken at the end of a run, before these files are added. Rebuild with `-ReportOnly -ResumeFolder <this folder>` afterward to read the SharePoint Advanced Management reports into `raw\Imports\` and to include every saved file in `Hashes.csv`.
