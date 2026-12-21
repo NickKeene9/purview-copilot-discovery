@@ -16,7 +16,8 @@
       PURVIEW_DISCOVERY_FAKE_EXO_DATA     Folder with one JSON file per cmdlet noun (Label.json, ...).
       PURVIEW_DISCOVERY_FAKE_EXO_LOG      File that receives one JSON line per call.
       PURVIEW_DISCOVERY_FAKE_EXO_FAIL     Comma-separated failures: ConnectExchange, ConnectIPPS, a cmdlet
-                                          name, or ActivityExplorerStuckCookie (paging never ends).
+                                          name, NotLicensed:<cmdlet> (a license error), or
+                                          ActivityExplorerStuckCookie (paging never ends).
       PURVIEW_DISCOVERY_FAKE_AE_PAGESIZE  Largest page Export-ActivityExplorerData returns, to test paging.
 
     The explorer fixtures follow the shapes this repo expects from the real cmdlets, which
@@ -80,6 +81,7 @@ function Get-FakeExoData {
     if ($Session -eq 'Exchange' -and -not $script:ExchangeConnected) { throw ('{0}: not connected to Exchange Online.' -f $Command) }
     if ($Session -eq 'IPPS' -and -not $script:IppsConnected) { throw ('{0}: not connected to Security and Compliance.' -f $Command) }
     if (Test-FakeExoFailure -Name $Command) { throw ('Fake failure in {0}.' -f $Command) }
+    if (Test-FakeExoFailure -Name ('NotLicensed:' + $Command)) { throw ('{0}: this feature is not licensed for your organization.' -f $Command) }
     $noun = $Command.Substring($Command.IndexOf('-') + 1)
     $path = Join-Path -Path $env:PURVIEW_DISCOVERY_FAKE_EXO_DATA -ChildPath ($noun + '.json')
     $data = Get-Content -LiteralPath $path -Raw -Encoding UTF8 | ConvertFrom-Json
@@ -161,6 +163,16 @@ function Get-IRMConfiguration {
     [CmdletBinding()]
     param()
     Get-FakeExoData -Command 'Get-IRMConfiguration' -Session Exchange
+}
+
+function Get-PolicyConfig {
+    <#
+    .SYNOPSIS
+        Fake Get-PolicyConfig.
+    #>
+    [CmdletBinding()]
+    param()
+    Get-FakeExoData -Command 'Get-PolicyConfig' -Session IPPS
 }
 
 function Get-DistributionGroup {

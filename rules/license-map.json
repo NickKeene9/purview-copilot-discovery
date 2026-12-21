@@ -1,0 +1,53 @@
+{
+  "_comment": [
+    "Which service plans unlock which Purview and Entra capabilities. The Licensing collector writes raw\\Licensing\\Capabilities.csv from this map and the tenant's subscribed SKUs.",
+    "A capability is available when any listed plan is in a subscribed SKU with enabled (or warning) seats.",
+    "Rules with a 'capability' field, and data points that depend on one, are marked NotLicensed when the capability is not available, instead of being reported as issues or failures.",
+    "VERIFY: every entry. Plan names are taken from Microsoft's product names and service plan identifiers reference, but none has been checked against a real tenant yet. Set verified to true and fill in source (a URL or a note) once an entry is confirmed.",
+    "To add a capability: add an entry here, then name it in a rule's 'capability' field or a data point's -Capability parameter."
+  ],
+  "capabilities": {
+    "CopilotDlp": {
+      "description": "DLP policies for the Microsoft 365 Copilot location, which stop Copilot from using labeled or sensitive content in responses.",
+      "plans": ["MIP_S_CLP2"],
+      "verified": false,
+      "source": ""
+    },
+    "AutoLabeling": {
+      "description": "Service-side auto-labeling policies, which label files in SharePoint and OneDrive and mail in Exchange without user action.",
+      "plans": ["MIP_S_CLP2"],
+      "verified": false,
+      "source": ""
+    },
+    "TeamsDlp": {
+      "description": "DLP policies for Teams chat and channel messages.",
+      "plans": ["COMMUNICATIONS_DLP"],
+      "verified": false,
+      "source": ""
+    },
+    "AuditPremium": {
+      "description": "Audit (Premium): longer audit log retention and the high-value events that show which items Copilot and users accessed.",
+      "plans": ["M365_ADVANCED_AUDITING"],
+      "verified": false,
+      "source": ""
+    },
+    "SensitivityLabelsBasic": {
+      "description": "Manual sensitivity labels in Office apps, with encryption.",
+      "plans": ["MIP_S_CLP1", "RMS_S_ENTERPRISE", "RMS_S_PREMIUM"],
+      "verified": false,
+      "source": ""
+    },
+    "DlpExchangeSpoOdb": {
+      "description": "DLP policies for Exchange email, SharePoint sites, and OneDrive accounts.",
+      "plans": ["EXCHANGE_S_ENTERPRISE", "BPOS_S_DlpAddOn", "SHAREPOINTENTERPRISE"],
+      "verified": false,
+      "source": ""
+    },
+    "EntraP1": {
+      "description": "Entra ID P1, which dynamic membership groups need for each member.",
+      "plans": ["AAD_PREMIUM", "AAD_PREMIUM_P2"],
+      "verified": false,
+      "source": ""
+    }
+  }
+}

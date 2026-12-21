@@ -348,7 +348,7 @@ Describe 'Purview collector against the fake Exchange module' {
     It 'finishes with Success and every data point successful' {
         $script:Run.Status.Result | Should -Be 'Success'
         @($script:Run.Status.DataPoints | Where-Object { $_.Result -ne 'Success' }).Count | Should -Be 0
-        @($script:Run.Status.DataPoints).Count | Should -Be 28
+        @($script:Run.Status.DataPoints).Count | Should -Be 30
     }
 
     It 'writes exactly the committed contoso fixture files' {
@@ -443,6 +443,65 @@ Describe 'Purview collector failures' {
         Get-DataPointResult -Status $run.Status -Name 'DLP rules' | Should -Be 'Failed'
         Get-DataPointResult -Status $run.Status -Name 'DLP rule label check' | Should -Be 'Failed'
         Get-DataPointResult -Status $run.Status -Name 'Retention rules' | Should -Be 'Success'
+    }
+
+    It 'takes label policy names from Get-LabelPolicy only: two label policies and one DLP policy, all named differently' {
+        # Regression for a live run where a DLP policy name showed up as a label policy setting.
+        $data = Join-Path -Path $TestDrive -ChildPath 'exo-names'
+        Copy-Item -Path $script:ExoData -Destination $data -Recurse
+        $policies = @(Get-ExoFixture -Name 'LabelPolicy')
+        $policies[0].Name = 'Alpha label policy'
+        $policies[1].Name = 'Bravo label policy'
+        # A DLP-type object returned by Get-LabelPolicy must be left out of the label policy files.
+        $stray = $policies[0] | ConvertTo-Json -Depth 10 | ConvertFrom-Json
+        $stray.Name = 'Charlie DLP object'
+        $stray.Type = 'Dlp'
+        Set-Content -LiteralPath (Join-Path -Path $data -ChildPath 'LabelPolicy.json') -Value (ConvertTo-Json -InputObject @($policies + $stray) -Depth 10) -Encoding UTF8
+        $dlp = @(Get-ExoFixture -Name 'DlpCompliancePolicy') | Select-Object -First 1
+        $dlp.Name = 'Delta DLP policy'
+        Set-Content -LiteralPath (Join-Path -Path $data -ChildPath 'DlpCompliancePolicy.json') -Value (ConvertTo-Json -InputObject @($dlp) -Depth 10) -Encoding UTF8
+
+        $saved = $script:ExoData
+        try {
+            $script:ExoData = $data
+            $run = Get-PurviewRunResult -Name 'policy-names'
+        }
+        finally {
+            $script:ExoData = $saved
+        }
+        $settings = @(Import-Csv -LiteralPath (Join-Path -Path $run.Raw -ChildPath 'LabelPolicySettings.csv'))
+        @($settings | ForEach-Object { $_.Policy } | Sort-Object -Unique) | Should -Be @('Alpha label policy', 'Bravo label policy')
+        @(Import-Csv -LiteralPath (Join-Path -Path $run.Raw -ChildPath 'LabelPolicies.csv') | ForEach-Object { $_.Name }) | Should -Be @('Alpha label policy', 'Bravo label policy')
+        (Import-Csv -LiteralPath (Join-Path -Path $run.Raw -ChildPath 'DlpPolicies.csv')).Name | Should -Be 'Delta DLP policy'
+        $run.Output | Should -BeLike '*not label policies*Charlie DLP object (Dlp)*'
+        # The downgrade setting rows (LBL-005 evidence) name label policies only.
+        $downgrade = @($settings | Where-Object { $_.Key -eq 'requiredowngradejustification' })
+        @($downgrade | Where-Object { $_.Policy -like '*DLP*' }).Count | Should -Be 0
+    }
+
+    It 'records a license error as NotLicensed and marks the file built from it NotLicensed too' {
+        $run = Get-PurviewRunResult -Name 'auto-notlicensed' -Fail 'NotLicensed:Get-AutoSensitivityLabelPolicy'
+        Get-DataPointResult -Status $run.Status -Name 'Auto-labeling policies (raw)' | Should -Be 'NotLicensed'
+        Get-DataPointResult -Status $run.Status -Name 'Auto-labeling policies' | Should -Be 'NotLicensed'
+        $run.Status.Result | Should -Be 'Success'
+        Test-Path -LiteralPath (Join-Path -Path $run.Raw -ChildPath 'AutoLabelPolicies.csv') | Should -BeFalse
+    }
+
+    It 'does not call the auto-labeling cmdlets when Capabilities.csv says auto-labeling is not licensed' {
+        $runFolder = Join-Path -Path $TestDrive -ChildPath 'auto-precheck'
+        $licensing = Join-Path -Path $runFolder -ChildPath 'raw/Licensing'
+        New-Item -Path $licensing -ItemType Directory -Force | Out-Null
+        Set-Content -LiteralPath (Join-Path -Path $licensing -ChildPath 'Capabilities.csv') -Encoding UTF8 -Value @(
+            '"Capability","Available","UnlockingPlansFound","Skus","LicensedUserCount","PlansInMap","Verified","Description"',
+            '"AutoLabeling","False","","","0","MIP_S_CLP2","False","Auto-labeling."'
+        )
+        $run = Get-PurviewRunResult -Name 'auto-precheck'
+        foreach ($name in @('Auto-labeling policies (raw)', 'Auto-labeling policies', 'Auto-labeling rules (raw)', 'Auto-labeling rules')) {
+            Get-DataPointResult -Status $run.Status -Name $name | Should -Be 'NotLicensed'
+        }
+        @($run.Calls | Where-Object { $_.Command -like 'Get-AutoSensitivityLabel*' }).Count | Should -Be 0
+        $run.Status.Result | Should -Be 'Success'
+        Get-DataPointResult -Status $run.Status -Name 'DLP policies' | Should -Be 'Success'
     }
 
     It 'records a member count failure without failing the data point' {

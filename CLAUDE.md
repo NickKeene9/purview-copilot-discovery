@@ -35,14 +35,14 @@ The orchestrator:
 - Runs collectors one at a time in this order: Licensing (Graph), Purview (Exchange + IPPS), SharePoint (SPO), then optional collectors.
 - Applies a per-collector timeout (default 30 minutes, parameter `-CollectorTimeoutMinutes`). On timeout it kills the child process, marks the section `TimedOut`, and continues.
 - Reads each collector's `status\<Name>.json` when it finishes.
-- Runs the findings engine and packaging once all collectors have finished.
+- Once all collectors have finished, builds the joined site data (`lib\Join.psm1`), runs the findings engine, writes `Findings.xlsx` (`lib\Workbook.psm1`), and packages the run.
 
 ### Orchestrator parameters
 
 | Parameter | Purpose |
 |---|---|
-| `-TenantName` (mandatory) | Tenant prefix before `.onmicrosoft.com`. Builds the SPO admin URL `https://<TenantName>-admin.sharepoint.com`. |
-| `-AdminUpn` (mandatory) | UPN of the signing-in admin. Passed to every connect call to skip the account picker. |
+| `-TenantName` (mandatory) | Tenant prefix before `.onmicrosoft.com`. Builds the SPO admin URL `https://<TenantName>-admin.sharepoint.com`. Optional with `-ReportOnly`, where it must match the run folder's tenant. |
+| `-AdminUpn` (mandatory) | UPN of the signing-in admin. Passed to every connect call to skip the account picker. Not used with `-ReportOnly`. |
 | `-OutputRoot` | Default `<repo>\Output`. The run folder is `<OutputRoot>\<TenantName>_<yyyyMMdd-HHmm>`. |
 | `-Section` | Run only the named collectors (`Licensing`, `Purview`, `SharePoint`, `ContentExplorer`, `ActivityExplorer`). Used to rerun a failed section. |
 | `-ResumeFolder` | Write into an existing run folder instead of creating a new one. Used with `-Section`. Findings and packaging are rebuilt afterward. |
@@ -50,7 +50,8 @@ The orchestrator:
 | `-IncludeContentExplorer` | Run the optional label item count collector. |
 | `-IncludeActivityExplorer` | Run the optional label activity collector (last 30 days). |
 | `-BrowserAuth` | Fallback: add `-DisableWAM` to Exchange/IPPS connects and `-UseSystemBrowser $true` to SPO. Default is WAM. |
-| `-InstallMissing` | Install missing modules (CurrentUser scope) during preflight. |
+| `-ReportOnly` | With `-ResumeFolder` (mandatory then): no sign-in, no preflight, no collector. Rebuilds the join, findings, `Findings.xlsx`, and packaging from the raw data in the folder. The tenant comes from `status\Run.json` or the folder name; a mismatch with `-TenantName`, or no tenant at all, exits 2. |
+| `-InstallMissing` | Install missing modules (CurrentUser scope) during preflight, including the optional ImportExcel. |
 | `-Zip` | Zip the run folder after packaging. |
 | `-CollectorTimeoutMinutes` | Default 30. |
 
@@ -63,6 +64,8 @@ Fail fast with a clear message if:
   - `ExchangeOnlineManagement` (3.x)
   - `Microsoft.Online.SharePoint.PowerShell`
   - `Microsoft.Graph.Authentication`, `Microsoft.Graph.Identity.DirectoryManagement`, `Microsoft.Graph.Users`, `Microsoft.Graph.Groups` (sub-modules only, never the full `Microsoft.Graph` bundle)
+
+Optional module: `ImportExcel` (7.x), used only to write `Findings.xlsx`. Preflight reports it as missing and installs it with `-InstallMissing`, but never fails on it. Without it the run writes everything else and warns once with `Install-Module ImportExcel -Scope CurrentUser`.
 
 Also:
 - Run `Unblock-File` on every `.ps1` and `.psm1` in the repo.
@@ -85,7 +88,9 @@ Every collector script:
 - Accepts `-OutputPath`, `-TenantName`, `-AdminUpn`, and `-BrowserAuth`, plus any collector-specific switches.
 - Imports `lib\Common.psm1`.
 - Writes data files to `<OutputPath>\raw\<Section>\`.
-- Writes `<OutputPath>\status\<Section>.json` with: section name, start and end time (UTC ISO 8601), overall result (`Success`, `Partial`, `Failed`, `TimedOut`), and one entry per data point (name, result, row count, output file, error message if any).
+- Writes `<OutputPath>\status\<Section>.json` with: section name, start and end time (UTC ISO 8601), overall result (`Success`, `Partial`, `Failed`, `TimedOut`), and one entry per data point (name, result `Success`, `Failed`, or `NotLicensed`, row count, output file, error message if any).
+- Zero rows is not a failure. Every CSV's columns are defined once in `lib\OutputColumns.json` (`Get-OutputColumn`), so a read that returns nothing writes a header-only file and is `Success` with 0 rows. A missing file means the read did not run or failed.
+- `NotLicensed`: when `raw\Licensing\Capabilities.csv` says the tenant lacks a capability, `Invoke-DataPoint -Capability <Name>` skips the cmdlet and records `NotLicensed`. When the cmdlet runs and throws an error matching `Test-NotLicensedError` (patterns marked `# VERIFY:`), it is also `NotLicensed`, with the raw error kept. A section whose data points are all `Success` or `NotLicensed` is `Success`.
 - Appends to the shared transcript at `<OutputPath>\logs\<Section>.transcript.txt`.
 
 ### lib\Common.psm1
@@ -112,6 +117,10 @@ File names are fixed so the findings engine can rely on them.
 | `EntraP1.csv` | Whether `AAD_PREMIUM` or `AAD_PREMIUM_P2` exists, and the seat counts |
 | `DynamicGroupRule.txt` | The ready-to-paste dynamic membership rule using the tenant's MIP_S_CLP2 plan ID, plus a note that dynamic groups need Entra ID P1 for each member. If no P1 exists, state that and suggest a static group. |
 | `TenantInfo.csv` | Tenant ID, display name, verified domains, default domain |
+| `Capabilities.csv` | One row per capability in `rules\license-map.json` (CopilotDlp, AutoLabeling, TeamsDlp, AuditPremium, SensitivityLabelsBasic, DlpExchangeSpoOdb, EntraP1): Available, UnlockingPlansFound, Skus, LicensedUserCount, PlansInMap, Verified, Description. LIC-003, LIC-004, the dynamic group rule, and the collectors' capability pre-checks read plans through the map. Every map entry starts `verified: false` with a blank source. |
+| `LicenseGroups.csv` | Groups that assign licenses |
+| `GroupOwners.csv` | Every Microsoft 365 group: GroupId, DisplayName, Visibility, OwnerCount, OwnerUPNs, MemberCount, GuestMemberCount, CreatedDateTime |
+| `Guests.csv` | Guest accounts: UPN, display name, mail, enabled, created, HasLicense, AssignedSkus. No last sign-in (that needs `AuditLog.Read.All`, which is not in the scope list). |
 
 Keep the tenant ID: the findings engine and Content Explorer parsing need it, because a label GUID equal to the tenant ID means direct encryption, not a label.
 
@@ -132,7 +141,10 @@ Keep the tenant ID: the findings engine and Content Explorer parsing need it, be
 | `RetentionPolicies.csv` / `RetentionRules.csv` | Name, Enabled, Mode, locations, duration, action |
 | `AuditConfig.csv` | `Get-AdminAuditLogConfig` UnifiedAuditLogIngestionEnabled |
 | `IRMConfig.csv` | `Get-IRMConfiguration`: AzureRMSLicensingEnabled, SimplifiedClientAccessEnabled, DecryptAttachmentsForEncryptOnly |
+| `PolicyConfig.csv` | `Get-PolicyConfig`: EnableLabelCoauth, EnableSpoAipMigration (`# VERIFY:` property names) |
 | `MailEnabledSecurityGroups.csv` | `Get-DistributionGroup -RecipientTypeDetails MailUniversalSecurityGroup`: Name, PrimarySmtpAddress, HiddenFromAddressListsEnabled, MemberJoinRestriction, ManagedBy, member count. These are the candidate Highly Confidential encryption groups. |
+
+`Get-LabelPolicy` can return other policy types. `LabelPolicies.csv` and `LabelPolicySettings.csv` keep only sensitivity label policies (`Test-LabelPolicyObject`, `# VERIFY:` the Type value), and the names of any others are reported in the data point detail, never mixed in.
 
 `HasLegacyOwnerEntry` is true when the encryption rights include an `IPC_USER_ID_OWNER` custom entry. That entry greys out the "add users or groups" options in the portal.
 
@@ -145,6 +157,10 @@ Keep the tenant ID: the findings engine and Content Explorer parsing need it, be
 | `SPOSites.csv` | `Get-SPOSite -Limit All -Detailed` (add personal sites with `-IncludeOneDrive`): Url, Title, Template, Owner, IsTeamsConnected, GroupId, SharingCapability, SensitivityLabel (resolved to a path where possible), StorageUsageCurrent, LastContentModifiedDate, LockState, ConditionalAccessPolicy, plus Restricted Content Discovery and Restricted Access Control state where the property exists (`# VERIFY:` property names) |
 | `SPOSites_Summary.csv` | Counts by template, by sharing capability, sites with no label, ownerless sites, sites with no content change in 180 or more days |
 
+### Joined data (after the collectors)
+
+`lib\Join.psm1` writes `raw\Joined\Sites.csv` and `status\Joined.json`: every SharePoint site joined with its Microsoft 365 group from `GroupOwners.csv`, plus `IsSystemSite` (from `rules\system-sites.json`, templates and URL patterns SharePoint manages itself), `EffectiveOwner`, `NoEffectiveOwner`, `IsGroupSite`, `GroupVisibility`, `GroupOwnerCount`, and `GroupGuestCount`. The site rules (SPO-009 to SPO-015) read this file, and system sites are left out of the ownerless, stale, label, and sharing rules. The join reruns with findings on every invocation.
+
 ### Optional collectors (opt-in, mark as experimental in docs)
 
 - **ContentExplorer** (`-IncludeContentExplorer`, IPPS session): label item counts by workload through `Export-ContentExplorerData -TagType Sensitivity`. Fetch counts with the smallest page size the cmdlet allows instead of paging every item. Output `LabelItemCounts.csv` (label path or raw GUID, workload, count, IsExternalLabel, IsDirectEncryption). An unresolvable GUID is an external organization's label. A GUID equal to the tenant ID is direct encryption. `# VERIFY:` paging and count behavior and the role required (Content Explorer List Viewer).
@@ -154,22 +170,37 @@ Keep the tenant ID: the findings engine and Content Explorer parsing need it, be
 
 `lib\Findings.psm1` loads `rules\findings.json` and evaluates each rule against the raw files. Rules are data, not code, so new rules can be added without touching collectors.
 
-Rule schema:
+Rule schema (plain language, so the workbook reads well for a non-specialist):
 
 ```json
 {
   "id": "SPO-001",
-  "title": "Sensitivity labels are not integrated with SharePoint",
+  "title": "Labels not integrated with SharePoint",
   "severity": "High",
+  "area": "SharePoint",
+  "effort": "Quick",
   "source": "SharePoint/SPOTenant.csv",
   "check": "EnableAIPIntegration -eq $false",
-  "impact": "Labels do not appear in Office on the web, and SharePoint, search, DLP, eDiscovery and Copilot cannot read inside encrypted files.",
-  "recommendation": "Enable after the label menu is clean: Set-SPOTenant -EnableAIPIntegration $true",
+  "evidence": ["EnableAIPIntegration"],
+  "found": "EnableAIPIntegration is false.",
+  "pass": "Sensitivity labels are integrated with SharePoint.",
+  "impact": "SharePoint, search, DLP, eDiscovery, and Copilot cannot read inside encrypted files.",
+  "fix": "Turn on label integration once the label menu is clean.",
+  "command": "Set-SPOTenant -EnableAIPIntegration $true",
   "phase": "Taxonomy step 7"
 }
 ```
 
-Evaluate checks with a small, safe evaluator, never `Invoke-Expression` on arbitrary strings. A good approach is to support a fixed set of operators (`-eq`, `-ne`, `-gt`, `-lt`, `-like`, count of rows matching) and compile them to script blocks from a vetted list, or to write each check as a named PowerShell function in `lib\Checks.ps1` and have the JSON reference the function name. Recommendation text in rules may show the change cmdlet as advice. The engine never runs it.
+- `title`: 8 words or fewer. `impact` and `fix`: one sentence of 25 words or fewer each, no cmdlets. Tests enforce these limits.
+- `area`: Licensing, Audit, Labels, DLP, SharePoint, Retention, Identity. `effort`: Quick, Moderate, Project.
+- `found` (`{count}` and `{s}` placeholders) and `pass` are the text shown when the rule fires and when it passes.
+- `command`: the change cmdlet, shown as advice in its own column. The engine never runs it.
+- `capability`: optional. When the tenant lacks it (Capabilities.csv), the rule is Not licensed instead of evaluated.
+- `match` (`any` or `none`), `item` (the column naming each evidence item), `optionalColumns`, and `function` with `parameters` for named checks. `phase` is optional.
+
+Evaluate checks with a small, safe evaluator, never `Invoke-Expression` on arbitrary strings. Simple checks use a fixed grammar (`-eq`, `-ne`, `-gt`, `-lt`, `-like`, joined with `-and` / `-or`) compared in code. Complex checks are named PowerShell functions in `lib\Checks.ps1`, called only through a literal dispatch switch.
+
+Evidence: at most 10 items inline, then "plus N more (see Evidence sheet)". Every item is written to `findings\<RuleId>.csv` and the workbook's Evidence sheet.
 
 Initial rules (Severity: High, Medium, Low, Info):
 
@@ -192,8 +223,21 @@ Initial rules (Severity: High, Medium, Low, Info):
 | DLP-003 | No rule blocks (all rules notify or report only) | High |
 | DLP-004 | Incident reports include original content or matched items | High |
 | DLP-005 | Teams not covered by any DLP policy | Medium |
-| DLP-006 | No Copilot location DLP policy | Medium |
+| DLP-006 | No enabled DLP policy covers the Copilot location | Medium |
 | DLP-007 | DLP rules reference labels (label changes will require rule edits) | Info |
+| DLP-008 | Copilot DLP exists but only in test mode, or only as a Microsoft default policy (`# VERIFY:` modes and default naming) | Medium |
+| DLP-009 | Disabled rules inside enabled DLP policies | Medium |
+| DLP-010 | No enabled DLP rule covers U.S. SSN | High |
+| DLP-011 | No enabled DLP rule covers credentials | High |
+| DLP-012 | No enabled DLP rule covers financial data | Medium |
+| LBL-008 | Highly Confidential encrypted to the whole organization | Medium |
+| LBL-009 | Labels use owner-only encryption or watermarks | Low |
+| LBL-010 | No label policy sets mandatory labeling or a default label | Info |
+| LBL-011 | Co-authoring for encrypted files is off (`EnableLabelCoauth`) | Low |
+| RET-001 | No enabled retention policies | Medium |
+| RET-002 | No retention policy covers Copilot interactions (Teams chats location) | Low |
+| IRM-001 | Azure RMS licensing is off | High |
+| ID-001 | A guest holds a Copilot license | High |
 | SPO-001 | EnableAIPIntegration false | High |
 | SPO-002 | Tenant sharing allows Anyone links | High |
 | SPO-003 | Default link type is Anyone or Organization-wide, or default permission is Edit | High |
@@ -202,17 +246,24 @@ Initial rules (Severity: High, Medium, Low, Info):
 | SPO-006 | Guests can reshare | Medium |
 | SPO-007 | "Everyone except external users" visible in the people picker | High |
 | SPO-008 | Unmanaged devices have full access | Medium |
-| SPO-009 | No sites have sensitivity labels | Info |
+| SPO-009 | No non-system sites have sensitivity labels | Info |
 | SPO-010 | Sites with external sharing and names matching sensitive keywords (HR, Finance, Exec, Legal, Contract, Payroll, Budget; keyword list in the rules file) | High |
-| SPO-011 | Ownerless sites | Medium |
-| SPO-012 | Sites with no content change in 180 or more days | Low |
+| SPO-011 | Non-system sites with no effective owner, or whose group has 0 owners | Medium |
+| SPO-012 | Non-system sites with no content change in 180 or more days | Low |
+| SPO-013 | Non-system sites that allow Anyone sharing | High |
+| SPO-014 | Group sites whose group is Public | Medium |
+| SPO-015 | Group sites with guest members | Info |
 
-Output `Findings.md` (grouped by severity, each with title, evidence values pulled from the data, impact, recommendation, and phase reference) and `Findings.csv`.
+Outputs:
+- `Findings.xlsx` (optional, ImportExcel): the remediation tracker. Sheets Summary, Findings (one row per issue with severity fill, area, effort, found, impact, fix, command, and Owner, Status, Notes columns; Status is a list: Open, In progress, Done, Accepted risk), Evidence, Passed, and Not checked. Written with EPPlus cell values only (never formulas, no COM), so tenant text starting with `=` stays text.
+- `Findings.md`: a short read (counts, top issues, other issues, not checked).
+- `Findings.csv`: every field of every rule. `findings\<RuleId>.csv`: every evidence item.
+- Rule results: Fired, NotFired, NotLicensed (shown as Not licensed), NotEvaluated, Error (both shown as Not checked). Text never says a check "failed".
 
 ## Packaging
 
 After findings:
-- `Summary.md` and `Summary.csv`: tenant, run time, operator UPN, section results, key counts (labels, label policies, DLP policies and rules, sites, Copilot users, Purview Suite users), finding counts by severity.
+- `Summary.md` and `Summary.csv`: tenant, run time, operator UPN, section results, key counts (labels, label policies, DLP policies and rules, sites, Copilot users, Purview Suite users), finding counts by severity, plus Not licensed, Not checked, and Passed.
 - `ManualSteps.md`, copied from `templates\` with the tenant name filled in. It lists the portal-only items and where to save each export, in `<run folder>\Imports\`:
   - Content explorer label counts and export (if the optional collector was not run)
   - Activity explorer label activity (if the optional collector was not run)
@@ -228,9 +279,10 @@ Final run folder layout:
 
 ```
 <TenantName>_<yyyyMMdd-HHmm>\
-  Summary.md  Summary.csv  Findings.md  Findings.csv  ManualSteps.md
+  Summary.md  Summary.csv  Findings.xlsx  Findings.md  Findings.csv  ManualSteps.md
   RunManifest.json  Hashes.csv
-  raw\Licensing\  raw\Purview\  raw\SharePoint\  raw\ContentExplorer\  raw\ActivityExplorer\
+  findings\<RuleId>.csv
+  raw\Licensing\  raw\Purview\  raw\SharePoint\  raw\Joined\  raw\ContentExplorer\  raw\ActivityExplorer\
   status\  logs\  Imports\
 ```
 
@@ -242,9 +294,12 @@ purview-copilot-discovery/
   VERSION
   collectors/   Licensing.ps1  Purview.ps1  SharePoint.ps1  ContentExplorer.ps1  ActivityExplorer.ps1
   lib/          Common.psm1  Findings.psm1  Checks.ps1  Preflight.ps1  Package.ps1
-  rules/        findings.json
+                Licensing.psm1  Purview.psm1  SharePoint.psm1  Explorer.psm1
+                Join.psm1  Workbook.psm1  OutputColumns.json
+  rules/        findings.json  license-map.json  system-sites.json
   templates/    ManualSteps.md  Findings.md.template  Summary.md.template
   tests/        ReadOnly.Tests.ps1  NoEmDash.Tests.ps1  Findings.Tests.ps1  Common.Tests.ps1
+                Columns.Tests.ps1  Join.Tests.ps1  Workbook.Tests.ps1  (and one per collector)
   tests/fixtures/contoso/   (fictional sample raw files for findings tests)
   docs/         Roles.md  Troubleshooting.md  Output.md  AddingRules.md
   .gitignore    README.md  LICENSE  CHANGELOG.md  CLAUDE.md
@@ -257,7 +312,8 @@ purview-copilot-discovery/
 Pester 5, runnable with no tenant connection:
 - **ReadOnly.Tests.ps1:** parse every `.ps1` and `.psm1` with the PowerShell AST. Fail if any command uses a verb outside the allowlist, unless it is a local-only cmdlet on an explicit allowlist (`New-Item`, `Out-File`, `Export-Csv`, `Add-Content`, `Set-Content` for files under the run folder, `Start-Process`, `Start-Transcript`, `Stop-Transcript`, `New-Object`, `Compress-Archive`, `Get-FileHash`, `Unblock-File`, `Install-Module`, `Import-Module`, `Set-ExecutionPolicy -Scope Process`, `Write-*`, `ConvertTo-*`, `ConvertFrom-*`, `Select-*`, `Sort-*`, `Group-*`, `Measure-*`, `Where-*`, `ForEach-*`). Also fail on any `Invoke-MgGraphRequest` without `-Method GET` and on any `Invoke-Expression`. Keep the allowlist in `tests\allowlist.json` with a comment for each entry.
 - **NoEmDash.Tests.ps1:** fail if any tracked file contains U+2014.
-- **Findings.Tests.ps1:** run every rule against `tests\fixtures\contoso\` and assert the expected findings fire. Every rule needs at least one fixture that triggers it and one that does not.
+- **Findings.Tests.ps1:** run every rule against `tests\fixtures\contoso\` and the `remediated`, `unconfigured`, and `variant` scenarios in `tests\fixtures\findings\`, and assert the exact set that fires. Every rule needs at least one fixture that triggers it and one that does not. Also enforces the plain-language limits.
+- **Workbook.Tests.ps1:** sheets, columns, formatting, and formula injection. Skipped when ImportExcel is not installed.
 - **Common.Tests.ps1:** unit tests for helpers, including `Get-LabelPathMap` with duplicate sub-label names under different parents.
 
 Also run PSScriptAnalyzer with default rules, and fix every warning or justify the suppression inline.

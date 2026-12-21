@@ -17,7 +17,9 @@
 
 Set-StrictMode -Version 2.0
 
-$script:PurviewSuitePlanName = 'MIP_S_CLP2'
+# The Purview Suite plans (MIP_S_CLP2 in the shipped map) come from the CopilotDlp entry in
+# rules\license-map.json, so LIC-003, LIC-004, and the dynamic group rule follow the map.
+$script:SuiteCapability = 'CopilotDlp'
 $script:EntraPlanNames = @('AAD_PREMIUM', 'AAD_PREMIUM_P2')
 # VERIFY: the Copilot match list. A SKU matches on SkuPartNumber, a user matches on an enabled
 # service plan whose name matches. Check Licenses.csv (IsCopilotSku, HasCopilotPlan) and
@@ -27,7 +29,6 @@ $script:CopilotSkuPatterns = @('*COPILOT*')
 $script:CopilotPlanPatterns = @('*COPILOT*')
 $script:UserSelect = 'id,userPrincipalName,displayName,accountEnabled,userType,assignedLicenses,assignedPlans,licenseAssignmentStates'
 
-$script:HolderColumns = @('UserPrincipalName', 'DisplayName', 'UserId', 'AccountEnabled', 'UserType', 'MatchedSkus', 'MatchedPlans', 'AssignmentSource', 'AssignedDirect', 'AssignedByGroups', 'AssignmentStates')
 
 #region Graph reads
 
@@ -232,9 +233,8 @@ function Get-HolderColumn {
     param(
         [switch]$WithPurviewSuite
     )
-    $columns = @($script:HolderColumns)
-    if ($WithPurviewSuite) { $columns += 'HasPurviewSuite' }
-    [string[]]$columns
+    if ($WithPurviewSuite) { return [string[]](Get-OutputColumn -Section 'Licensing' -File 'CopilotUsers.csv') }
+    [string[]](Get-OutputColumn -Section 'Licensing' -File 'PurviewSuiteUsers.csv')
 }
 
 #endregion
@@ -256,6 +256,8 @@ function Get-SkuIndex {
         Wildcards for Copilot SKU part numbers.
     .PARAMETER CopilotPlanPattern
         Wildcards for Copilot service plan names.
+    .PARAMETER SuitePlanName
+        Purview Suite service plan names. Default: the CopilotDlp plans in rules\license-map.json.
     .EXAMPLE
         $index = Get-SkuIndex -Skus $skus
     #>
@@ -264,7 +266,8 @@ function Get-SkuIndex {
     param(
         [Parameter(Mandatory = $true)][AllowEmptyCollection()][object[]]$Skus,
         [string[]]$CopilotSkuPattern = $script:CopilotSkuPatterns,
-        [string[]]$CopilotPlanPattern = $script:CopilotPlanPatterns
+        [string[]]$CopilotPlanPattern = $script:CopilotPlanPatterns,
+        [string[]]$SuitePlanName = (Get-LicenseCapabilityPlan -Capability $script:SuiteCapability)
     )
     $bySkuId = @{}
     $order = New-Object System.Collections.Generic.List[string]
@@ -293,7 +296,7 @@ function Get-SkuIndex {
                 $hasCopilotPlan = $true
                 if (-not $copilotPlanIds.Contains($planId)) { $copilotPlanIds.Add($planId) }
             }
-            if ($planName -eq $script:PurviewSuitePlanName) {
+            if ($SuitePlanName -contains $planName) {
                 if (-not $purviewPlanIds.Contains($planId)) { $purviewPlanIds.Add($planId) }
                 if (-not $purviewSkuIds.Contains($skuId)) { $purviewSkuIds.Add($skuId) }
             }
@@ -330,6 +333,7 @@ function Get-SkuIndex {
         CopilotPlanIds = $copilotPlanIds.ToArray()
         PurviewPlanIds = $purviewPlanIds.ToArray()
         PurviewSkuIds  = $purviewSkuIds.ToArray()
+        SuitePlanNames = [string[]]@($SuitePlanName)
         EntraSkus      = $entraSkus
     }
 }
@@ -417,7 +421,7 @@ function ConvertTo-LicenseRow {
             ServicePlanCount    = $planNames.Count
             IsCopilotSku        = $sku.IsCopilotSku
             HasCopilotPlan      = $sku.HasCopilotPlan
-            HasPurviewSuitePlan = ($planNames -contains $script:PurviewSuitePlanName)
+            HasPurviewSuitePlan = (@($planNames | Where-Object { $Index.SuitePlanNames -contains $_ }).Count -gt 0)
             HasEntraP1Plan      = ($planNames -contains 'AAD_PREMIUM')
             HasEntraP2Plan      = ($planNames -contains 'AAD_PREMIUM_P2')
         }
@@ -684,6 +688,201 @@ function ConvertTo-PlanHolderRow {
     $rows | Sort-Object -Property UserPrincipalName
 }
 
+function ConvertTo-CapabilityRow {
+    <#
+    .SYNOPSIS
+        Builds Capabilities.csv: one row per capability in rules\license-map.json, saying
+        whether the tenant has a plan that unlocks it.
+    .DESCRIPTION
+        A capability is available when any of its plans is in a subscribed SKU with enabled
+        or warning seats. LicensedUserCount is the sum of assigned seats (consumedUnits) of
+        those SKUs, so a user who holds two such SKUs is counted twice: it is a size guide,
+        not an exact user count.
+    .PARAMETER Index
+        Output of Get-SkuIndex.
+    .PARAMETER Map
+        Output of Get-LicenseMap. Default: rules\license-map.json.
+    .EXAMPLE
+        ConvertTo-CapabilityRow -Index $index
+    #>
+    [CmdletBinding()]
+    [OutputType([pscustomobject])]
+    param(
+        [AllowNull()]$Index,
+        [object[]]$Map = @(Get-LicenseMap)
+    )
+    if ($null -eq $Index) { throw 'Subscribed SKUs were not collected, so this file cannot be built.' }
+    foreach ($capability in @($Map)) {
+        $plansFound = New-Object System.Collections.Generic.List[string]
+        $skusFound = New-Object System.Collections.Generic.List[string]
+        $seats = 0
+        foreach ($skuId in $Index.SkuIds) {
+            $sku = $Index.BySkuId[$skuId]
+            if (($sku.PrepaidEnabled + $sku.PrepaidWarning) -le 0) { continue }
+            $hits = @($sku.PlanIds.Values | Where-Object { @($capability.Plans) -contains $_ })
+            if ($hits.Count -eq 0) { continue }
+            foreach ($hit in $hits) { if (-not $plansFound.Contains($hit)) { $plansFound.Add($hit) } }
+            if (-not $skusFound.Contains($sku.SkuPartNumber)) { $skusFound.Add($sku.SkuPartNumber) }
+            $seats += $sku.ConsumedUnits
+        }
+        $plansFound.Sort([System.StringComparer]::Ordinal)
+        $skusFound.Sort([System.StringComparer]::Ordinal)
+        [pscustomobject][ordered]@{
+            Capability          = $capability.Name
+            Available           = ($plansFound.Count -gt 0)
+            UnlockingPlansFound = ($plansFound.ToArray() -join '; ')
+            Skus                = ($skusFound.ToArray() -join '; ')
+            LicensedUserCount   = $seats
+            PlansInMap          = (@($capability.Plans) -join '; ')
+            Verified            = $capability.Verified
+            Description         = $capability.Description
+        }
+    }
+}
+
+function Get-UnifiedGroupQueryUri {
+    <#
+    .SYNOPSIS
+        Builds the query for every Microsoft 365 (Unified) group, with visibility and creation date.
+    .EXAMPLE
+        Get-UnifiedGroupQueryUri
+    #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    param()
+    # VERIFY: groupTypes/any() filtering on groups works without advanced query headers.
+    $filter = [uri]::EscapeDataString("groupTypes/any(c:c eq 'Unified')")
+    'v1.0/groups?$filter={0}&$select=id,displayName,visibility,createdDateTime&$top=999' -f $filter
+}
+
+function Get-GroupRelationQueryUri {
+    <#
+    .SYNOPSIS
+        Builds the owners or members query for one group.
+    .PARAMETER GroupId
+        Group GUID.
+    .PARAMETER Relation
+        owners or members.
+    .EXAMPLE
+        Get-GroupRelationQueryUri -GroupId $id -Relation owners
+    #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    param(
+        [Parameter(Mandatory = $true)][string]$GroupId,
+        [Parameter(Mandatory = $true)][ValidateSet('owners', 'members')][string]$Relation
+    )
+    # VERIFY: userType is returned for members through $select on the directoryObject collection.
+    'v1.0/groups/{0}/{1}?$select=id,userPrincipalName,userType&$top=999' -f $GroupId, $Relation
+}
+
+function ConvertTo-GroupOwnerRow {
+    <#
+    .SYNOPSIS
+        Builds one GroupOwners.csv row from a group and its owners and members.
+    .DESCRIPTION
+        OwnerCount counts owners of any kind. OwnerUPNs lists the owners that have a UPN.
+        GuestMemberCount counts members whose userType is Guest.
+    .PARAMETER Group
+        Graph group object (id, displayName, visibility, createdDateTime).
+    .PARAMETER Owners
+        Owner objects, or null when they could not be read.
+    .PARAMETER Members
+        Member objects, or null when they could not be read.
+    .PARAMETER ErrorText
+        Read errors for this group.
+    .EXAMPLE
+        ConvertTo-GroupOwnerRow -Group $group -Owners $owners -Members $members
+    #>
+    [CmdletBinding()]
+    [OutputType([pscustomobject])]
+    param(
+        [Parameter(Mandatory = $true)]$Group,
+        [AllowNull()][AllowEmptyCollection()][object[]]$Owners,
+        [AllowNull()][AllowEmptyCollection()][object[]]$Members,
+        [string]$ErrorText = ''
+    )
+    $ownerCount = $null
+    $ownerUpns = ''
+    if ($null -ne $Owners) {
+        $ownerList = @($Owners | Where-Object { $null -ne $_ })
+        $ownerCount = $ownerList.Count
+        $upns = @($ownerList | ForEach-Object { [string](Get-PropertyValue -InputObject $_ -Name 'userPrincipalName') } | Where-Object { $_ } | Sort-Object)
+        $ownerUpns = $upns -join '; '
+    }
+    $memberCount = $null
+    $guestCount = $null
+    if ($null -ne $Members) {
+        $memberList = @($Members | Where-Object { $null -ne $_ })
+        $memberCount = $memberList.Count
+        $guestCount = @($memberList | Where-Object { [string](Get-PropertyValue -InputObject $_ -Name 'userType') -eq 'Guest' }).Count
+    }
+    [pscustomobject][ordered]@{
+        GroupId          = ConvertTo-IdKey -Id (Get-PropertyValue -InputObject $Group -Name 'id')
+        DisplayName      = [string](Get-PropertyValue -InputObject $Group -Name 'displayName')
+        Visibility       = [string](Get-PropertyValue -InputObject $Group -Name 'visibility')
+        OwnerCount       = $ownerCount
+        OwnerUPNs        = $ownerUpns
+        MemberCount      = $memberCount
+        GuestMemberCount = $guestCount
+        CreatedDateTime  = ConvertTo-DateText -Value (Get-PropertyValue -InputObject $Group -Name 'createdDateTime')
+        Error            = $ErrorText
+    }
+}
+
+function Get-GuestQueryUri {
+    <#
+    .SYNOPSIS
+        Builds the query for every guest user.
+    .DESCRIPTION
+        signInActivity (last sign-in) is not selected: it needs AuditLog.Read.All, which is
+        outside the read scopes this tool asks for.
+        # VERIFY: signInActivity needs AuditLog.Read.All in addition to User.Read.All.
+    .EXAMPLE
+        Get-GuestQueryUri
+    #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    param()
+    $filter = [uri]::EscapeDataString("userType eq 'Guest'")
+    'v1.0/users?$filter={0}&$select=id,userPrincipalName,displayName,mail,accountEnabled,createdDateTime,assignedLicenses&$top=999' -f $filter
+}
+
+function ConvertTo-GuestRow {
+    <#
+    .SYNOPSIS
+        Builds Guests.csv rows: one per guest user, with whether the guest holds any license.
+    .PARAMETER Users
+        Guest user objects.
+    .PARAMETER Index
+        Output of Get-SkuIndex, to name the SKUs. Optional.
+    .EXAMPLE
+        ConvertTo-GuestRow -Users $guests -Index $index
+    #>
+    [CmdletBinding()]
+    [OutputType([pscustomobject])]
+    param(
+        [AllowNull()][AllowEmptyCollection()][object[]]$Users,
+        [AllowNull()]$Index
+    )
+    $rows = foreach ($user in @($Users | Where-Object { $null -ne $_ })) {
+        $skuIds = @(@(Get-PropertyValue -InputObject $user -Name 'assignedLicenses' -Default @()) | ForEach-Object { ConvertTo-IdKey -Id (Get-PropertyValue -InputObject $_ -Name 'skuId') } | Where-Object { $_ })
+        $skuNames = @()
+        if ($null -ne $Index) { $skuNames = @(Get-SkuPartNumber -Index $Index -SkuId $skuIds) }
+        else { $skuNames = $skuIds }
+        [pscustomobject][ordered]@{
+            UserPrincipalName = [string](Get-PropertyValue -InputObject $user -Name 'userPrincipalName')
+            DisplayName       = [string](Get-PropertyValue -InputObject $user -Name 'displayName')
+            Mail              = [string](Get-PropertyValue -InputObject $user -Name 'mail')
+            AccountEnabled    = Get-PropertyValue -InputObject $user -Name 'accountEnabled'
+            CreatedDateTime   = ConvertTo-DateText -Value (Get-PropertyValue -InputObject $user -Name 'createdDateTime')
+            HasLicense        = ($skuIds.Count -gt 0)
+            AssignedSkus      = ($skuNames -join '; ')
+        }
+    }
+    @($rows) | Sort-Object -Property UserPrincipalName
+}
+
 function Get-DynamicGroupRuleText {
     <#
     .SYNOPSIS
@@ -703,11 +902,12 @@ function Get-DynamicGroupRuleText {
     $entra = @(ConvertTo-EntraPremiumRow -Index $Index)
     $premium = @($entra | Where-Object { $_.Present })
     $lines = New-Object System.Collections.Generic.List[string]
-    $lines.Add('Dynamic membership rule: users with the Purview Suite service plan (MIP_S_CLP2) enabled')
+    $suiteNames = $Index.SuitePlanNames -join ', '
+    $lines.Add(('Dynamic membership rule: users with the Purview Suite service plan ({0}) enabled' -f $suiteNames))
     $lines.Add('')
 
     if ($Index.PurviewPlanIds.Count -eq 0) {
-        $lines.Add('The MIP_S_CLP2 service plan was not found in any subscribed SKU in this tenant, so no rule was generated.')
+        $lines.Add(('The {0} service plan was not found in any subscribed SKU in this tenant, so no rule was generated.' -f $suiteNames))
         $lines.Add('Check Licenses.csv and ServicePlans.csv for the Purview licensing the tenant has.')
         return [string[]]$lines.ToArray()
     }
@@ -717,7 +917,7 @@ function Get-DynamicGroupRuleText {
         })
     $rule = $clauses[0]
     if ($clauses.Count -gt 1) {
-        # VERIFY: more than one MIP_S_CLP2 plan ID in one tenant has not been seen. Each ID gets its own -any clause.
+        # VERIFY: more than one Purview Suite plan ID in one tenant has not been seen. Each ID gets its own -any clause.
         $rule = '({0})' -f ($clauses -join ') -or (')
     }
 
@@ -725,7 +925,7 @@ function Get-DynamicGroupRuleText {
     $lines.Add('')
     $lines.Add($rule)
     $lines.Add('')
-    $lines.Add(('MIP_S_CLP2 service plan ID in this tenant: {0}' -f ($Index.PurviewPlanIds -join ', ')))
+    $lines.Add(('{0} service plan ID in this tenant: {1}' -f $suiteNames, ($Index.PurviewPlanIds -join ', ')))
     $lines.Add(('SKUs that include it: {0}' -f ((Get-SkuPartNumber -Index $Index -SkuId $Index.PurviewSkuIds) -join ', ')))
     $lines.Add('')
     $lines.Add('Requirement: dynamic membership groups need an Entra ID P1 (or P2) license for each member of the group.')
@@ -761,5 +961,11 @@ Export-ModuleMember -Function @(
     'ConvertTo-TenantInfoRow',
     'Get-AssignmentGroupId',
     'ConvertTo-PlanHolderRow',
-    'Get-DynamicGroupRuleText'
+    'Get-DynamicGroupRuleText',
+    'ConvertTo-CapabilityRow',
+    'Get-UnifiedGroupQueryUri',
+    'Get-GroupRelationQueryUri',
+    'ConvertTo-GroupOwnerRow',
+    'Get-GuestQueryUri',
+    'ConvertTo-GuestRow'
 )

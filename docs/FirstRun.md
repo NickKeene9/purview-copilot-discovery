@@ -39,6 +39,9 @@ When a VERIFY item is wrong, fix it in the repo with **contoso data only**: copy
 - [ ] **Purview Suite plan ID** (`lib\Licensing.psm1`): `ServicePlans.csv` lists `MIP_S_CLP2` with one plan ID. If there are several, `DynamicGroupRule.txt` has one clause each; confirm the rule validates in Entra (Groups, New group, Dynamic membership, Validate rules). Do not save the group.
 - [ ] Compare `PurviewSuiteUsers.csv` row count with the assigned count of the SKU that carries MIP_S_CLP2 in the admin center.
 - [ ] `TenantInfo.csv` has the tenant ID. The optional collectors and the findings depend on it.
+- [ ] **License map** (`rules\license-map.json`, every entry `verified: false`): for each row of `Capabilities.csv`, check `Available` against what the tenant really holds (admin center, Billing, Licenses, and the service plans of each SKU). Correct the plan list of any wrong entry, then set `verified` to `true` and fill `source` with the Microsoft page you checked. CopilotDlp drives LIC-003, DLP-006, and DLP-008, so check it first.
+- [ ] **Group owners** (`lib\Licensing.psm1`, `Get-UnifiedGroupQueryUri` and `Get-GroupRelationQueryUri`): the `Group owners` data point is `Success`. If it failed with a query error, the `groupTypes/any()` filter needs advanced query headers. For one group, `OwnerCount`, `MemberCount`, and `GuestMemberCount` in `GroupOwners.csv` match Entra. If `GuestMemberCount` is 0 on a group you know has guests, `userType` is not returned through `$select` on members.
+- [ ] **Guests** (`lib\Licensing.psm1`): the `Guests` data point is `Success` and the row count matches Entra, Users, filtered to Guest. `Guests.csv` has no last sign-in on purpose: `signInActivity` needs `AuditLog.Read.All`, which is not requested.
 
 ## Purview (raw\Purview\)
 
@@ -55,6 +58,9 @@ When a VERIFY item is wrong, fix it in the repo with **contoso data only**: copy
 - [ ] **Auto-labeling conditions** (`lib\Purview.psm1`): `OtherConditions` in `AutoLabelRules.csv` is sensible, and `SensitiveInformationTypes` matches the portal.
 - [ ] **Retention rule parent** (`lib\Purview.psm1`): `Policy` is filled for every row in `RetentionRules.csv`.
 - [ ] **Audit** (`collectors\Purview.ps1`): `UnifiedAuditLogIngestionEnabled` in `AuditConfig.csv` matches the Audit page in the Purview portal (a banner says when auditing is off). If it says `False` and the portal shows auditing on, the value was read from the wrong session and AUD-001 is a false positive.
+- [ ] **Label policy type** (`lib\Purview.psm1`, `Test-LabelPolicyObject`): `LabelPolicies.csv` lists every label policy in the portal and nothing else. If it is empty while the portal has policies, the `Type` value on `Get-LabelPolicy` output is not `PublishedSensitivityLabel`: check `LabelPolicies_Full.json`. The status detail lists any non-label policies that were left out.
+- [ ] **Policy config** (`lib\Purview.psm1`): `PolicyConfig.csv` has `EnableLabelCoauth` filled and `MissingProperties` empty. Compare with Information Protection, the co-authoring setting for encrypted files. LBL-011 reads it.
+- [ ] **Not licensed patterns** (`lib\Common.psm1`, `Test-NotLicensedError`): any data point recorded `NotLicensed` really is a license gap, and its raw error is in `status\Purview.json`. Any `Failed` data point whose error is a license message means a pattern is missing: add it with a contoso test.
 - [ ] **MemberCount** in `MailEnabledSecurityGroups.csv` matches the group in Exchange admin center for one group, and `MemberCountError` is empty.
 - [ ] **`-DisableWAM`** (`collectors\Purview.ps1`): only if you used `-BrowserAuth`. The console warns if the installed module does not have it.
 
@@ -63,7 +69,8 @@ When a VERIFY item is wrong, fix it in the repo with **contoso data only**: copy
 - [ ] **Tenant properties** (`lib\SharePoint.psm1`): `MissingProperties` in `SPOTenant.csv` is empty. Each name listed there does not exist on the installed module version: find its current name in `SPOTenant_Full.json`.
 - [ ] Compare `SharingCapability`, `DefaultSharingLinkType`, `DefaultLinkPermission`, `RequireAnonymousLinksExpireInDays`, and `EnableAIPIntegration` with SharePoint admin center, Policies, Sharing.
 - [ ] **Site list** (`collectors\SharePoint.ps1`, `-Detailed`): the Total Sites count in `SPOSites_Summary.csv` matches Active sites in the SharePoint admin center (personal sites only with `-IncludeOneDrive`). `LastContentModifiedDate`, `StorageUsageCurrent`, and `SensitivityLabel` are filled.
-- [ ] **Ownerless sites** (`lib\SharePoint.psm1`): for one group-connected site with `IsOwnerless` `True`, check the group's owners in Entra. If the group has owners, SPO-011 counts group sites wrongly.
+- [ ] **Ownerless sites** (`lib\Join.psm1`, `raw\Joined\Sites.csv`): for one group-connected site with `NoEffectiveOwner` `True`, check the group's owners in Entra. If the group has owners, the join did not match the site to its group: check `GroupId` in both files, and the `Owner` value `Get-SPOSite` returns for group sites.
+- [ ] **System sites** (`rules\system-sites.json`): sites with `IsSystemSite` `True` in `raw\Joined\Sites.csv` are all tenant plumbing (search center, app catalog, and similar). Add any other template that SPO-011, SPO-012, or SPO-013 reports and that nobody uses as a site.
 - [ ] **Restricted Content Discovery and Restricted Access Control** (`lib\SharePoint.psm1`): if the tenant uses either, the sites that have it show `RestrictContentOrgWideSearch` or `RestrictedAccessControl` `True`. If both columns are empty on every site, the property names differ: check `SPOSites_Full.json` for a site you know has it set.
 - [ ] **Site labels** resolve to `SensitivityLabelPath`. Empty paths with a filled `SensitivityLabel` mean Purview did not run first into this folder.
 - [ ] **`-UseSystemBrowser`** (`collectors\SharePoint.ps1`): only if you used `-BrowserAuth`.
@@ -73,7 +80,12 @@ When a VERIFY item is wrong, fix it in the repo with **contoso data only**: copy
 - [ ] Read every fired finding in `Findings.md` against the evidence it quotes. A finding that should not fire usually traces back to one of the items above.
 - [ ] **LBL-007 tier names** (`lib\Checks.ps1`): the tenant's top tier is matched by the `tierPatterns` of LBL-007 in `rules\findings.json`. If the tenant calls it something else (for example "Restricted" or "Strictly Confidential"), LBL-007 cannot fire: add the pattern.
 - [ ] **DLP-004 report content** (`lib\Checks.ps1`): check which `IncidentReportContent` values appear in `DlpRules.csv`. If a rule uses `Default`, confirm in the portal whether the report includes matched content, and add `Default` to the rule's `contentValues` if it does.
-- [ ] Any rule with status `Error` or `NotEvaluated` in `Findings.csv` has a cause in its Detail column. `NotEvaluated` must never be read as "no issue".
+- [ ] **DLP-008 modes and default policy** (`lib\Checks.ps1`): the `Mode` value of each Copilot DLP policy in `DlpPolicies.csv` matches the portal (on, test with notifications, test without). If Microsoft created a default Copilot policy, check its `CreatedBy` and name against `defaultCreators` and `defaultNamePatterns` for DLP-008 in `rules\findings.json`.
+- [ ] **DLP-010 to DLP-012 type names** (`lib\Checks.ps1`): the names in `SensitiveInformationTypes` in `DlpRules.csv` match the `patterns` of these rules. A rule that covers SSN, credentials, or financial data under a different name makes the finding a false positive: add the name.
+- [ ] **LBL-008 organization-wide entry** (`lib\Checks.ps1`): for a label encrypted to "all users and groups in your organization", check how `RightsIdentities` shows it in `Labels.csv` and add that value to `orgWideEntries` if it is not `AuthenticatedUsers`.
+- [ ] **RET-002 location** (`lib\Checks.ps1`): the retention policy that covers Copilot interactions in the portal has a value in the location column RET-002 reads. If not, find the property in `RetentionPolicies_Full.json`.
+- [ ] Any rule shown as Not checked (status `Error` or `NotEvaluated`) in `Findings.csv` has a cause in its Detail column. Not checked must never be read as "no issue". Not licensed rules name the capability.
+- [ ] Open `Findings.xlsx` in Excel: five sheets, the Status dropdown works, and severity colors show.
 
 ## ContentExplorer (raw\ContentExplorer\, optional)
 
@@ -96,7 +108,7 @@ When a VERIFY item is wrong, fix it in the repo with **contoso data only**: copy
 
 ## Packaging
 
-- [ ] Open `Summary.md`, `Findings.md`, and `ManualSteps.md` and check they read correctly with this tenant's names.
+- [ ] Open `Summary.md`, `Findings.xlsx`, `Findings.md`, and `ManualSteps.md` and check they read correctly with this tenant's names.
 - [ ] **Zip** (`lib\Package.ps1`), if you used `-Zip`: open the zip on the receiving machine. Windows PowerShell 5.1 writes backslash paths and cannot add files over 2 GB.
 - [ ] `Hashes.csv` has no rows with an `Error`.
 - [ ] **ManualSteps paths** (`templates\ManualSteps.md`): as you collect each manual item, check the portal path and role named in `ManualSteps.md`. Note any that moved.

@@ -1,0 +1,4 @@
+"ParentPolicyName","Rule","ReferencesLabels","ReferencedLabelCount","ReferencedLabels"
+"Sensitive Data","Sensitive Data - Financial high volume","False","0",""
+"Labeled Content","Labeled Content - Highly Confidential external","True","1","Highly Confidential (7e57c0de-1abe-4000-8000-000000000204)"
+"Copilot","Copilot - Highly Confidential","True","1","Highly Confidential (7e57c0de-1abe-4000-8000-000000000204)"

@@ -1,0 +1,3 @@
+"Name","Guid","Enabled","Mode","Workload","DistributionStatus","ExchangeLocation","OneDriveLocation","SharePointLocation","TeamsChannelLocation","TeamsChatLocation"
+"Mailbox and files 7 years","7e57c0de-e100-4000-8000-000000000201","True","Enforce","Exchange, SharePoint, OneDriveForBusiness","Success","All","All","All","",""
+"Teams chats and Copilot 3 years","7e57c0de-e100-4000-8000-000000000202","True","Enforce","Skype","Success","","","","","All"

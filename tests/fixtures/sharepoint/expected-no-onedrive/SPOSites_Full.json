@@ -152,5 +152,24 @@
     "RestrictedAccessControl": false,
     "RestrictedAccessControlGroups": null,
     "Status": "Active"
+  },
+  {
+    "Url": "https://contoso.sharepoint.com/search",
+    "Title": "Search Center",
+    "Template": "SRCHCEN#0",
+    "Owner": "",
+    "IsTeamsConnected": false,
+    "IsTeamsChannelConnected": false,
+    "GroupId": "00000000-0000-0000-0000-000000000000",
+    "SharingCapability": "ExternalUserAndGuestSharing",
+    "SensitivityLabel": "",
+    "StorageUsageCurrent": 12,
+    "LastContentModifiedDate": "2023-01-10T08:00:00Z",
+    "LockState": "Unlock",
+    "ConditionalAccessPolicy": "AllowFullAccess",
+    "RestrictContentOrgWideSearch": false,
+    "RestrictedAccessControl": false,
+    "RestrictedAccessControlGroups": null,
+    "Status": "Active"
   }
 ]

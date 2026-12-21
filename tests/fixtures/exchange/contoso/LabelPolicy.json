@@ -2,6 +2,7 @@
   {
     "Name": "Global sensitivity label policy",
     "Guid": "7e57c0de-9017-4000-8000-000000000001",
+    "Type": "PublishedSensitivityLabel",
     "Mode": "Enforce",
     "Enabled": true,
     "Priority": 1,
@@ -45,6 +46,7 @@
   {
     "Name": "Executives label policy",
     "Guid": "7e57c0de-9017-4000-8000-000000000002",
+    "Type": "PublishedSensitivityLabel",
     "Mode": "Enforce",
     "Enabled": true,
     "Priority": 0,

@@ -83,6 +83,25 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 
 `-Scope Process` changes nothing outside this window. Preflight then runs `Unblock-File` on every `.ps1` and `.psm1` in the repo, and the orchestrator starts each collector with `-ExecutionPolicy Bypass`. If your organization enforces execution policy through Group Policy, `-Scope Process` cannot override it: run from a machine where it can, or ask for an exception.
 
+## Findings.xlsx is missing
+
+`Findings.xlsx` needs the ImportExcel module. It is optional: without it the run still writes `Findings.md`, `Findings.csv`, and `findings\<RuleId>.csv`, and warns once with the install command. ImportExcel writes the file itself, so Excel does not need to be installed and no COM is used.
+
+```powershell
+Install-Module ImportExcel -Scope CurrentUser
+.\Invoke-PurviewDiscovery.ps1 -ReportOnly -ResumeFolder .\Output\contoso_20260101-0900
+```
+
+`-ReportOnly` signs in to nothing. It rebuilds the joined site data, the findings, `Findings.xlsx`, the summary, the manifest, and `Hashes.csv` from the raw data already in the folder. If the workbook fails to save, close `Findings.xlsx` in Excel first: Excel locks an open file.
+
+## A check says Not licensed
+
+The tenant does not hold a license for that feature (for example Copilot DLP, auto-labeling, or Teams DLP), so the check did not run. It is not a failure, and the section can still be `Success`. `raw\Licensing\Capabilities.csv` lists each capability, whether the tenant has it, and the service plans that would unlock it, from `rules\license-map.json`. When the Licensing section did not run, the cmdlet is tried anyway, and a "not licensed" style error is recorded as `NotLicensed` with the raw error kept in the status file.
+
+## Rebuild the report after fixing a rule or installing a module
+
+Run `-ReportOnly -ResumeFolder <path>`. The tenant name is taken from the folder; if you also pass `-TenantName` and it does not match, nothing runs (exit code 2).
+
 ## Other messages
 
 | Message or state | Meaning | Fix |
@@ -91,7 +110,7 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 | `ExchangeOnlineManagement is unsupported ... major version 3` | The tool is tested against the 3.x cmdlet set. | `Install-Module -Name ExchangeOnlineManagement -RequiredVersion <latest 3.x> -Scope CurrentUser` |
 | `The Microsoft.Graph sub-modules are installed at different versions` | Mixed Graph versions fail to load together. | Install the same version of all four sub-modules (the message shows the command). Never install the full `Microsoft.Graph` bundle for this tool. |
 | `The resume folder belongs to tenant "x", not "y"` | `-ResumeFolder` points at another tenant's run. Nothing was run. | Point at the right folder. Data from two tenants is never mixed. |
-| A section is `Partial` | Some data points failed. The rest were saved. | Open `status\<Section>.json` for the failed data points and their errors, fix the cause (often a role), then rerun the section. |
+| A section is `Partial` | Some data points failed. The rest were saved. Data points that are `NotLicensed` do not make a section `Partial`. | Open `status\<Section>.json` for the failed data points and their errors, fix the cause (often a role), then rerun the section. |
 | A section is `TimedOut` | The collector ran past `-CollectorTimeoutMinutes` and was stopped. | Usually a stuck sign-in (see above). For a very large tenant, raise the timeout, for example `-CollectorTimeoutMinutes 90` for SharePoint with `-IncludeOneDrive`. |
 | `Signed in to Graph as x, not y` | You picked another account in the Graph prompt. | The data is still read-only. Rerun Licensing and pick the right account if it matters for the record. |
 | `Hashes.csv was not written` | Hashing failed after the run. The data is unaffected. | Rerun any one section into the folder to rebuild it. |

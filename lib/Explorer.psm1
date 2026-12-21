@@ -42,11 +42,9 @@ function Get-ExplorerColumn {
         [ValidateSet('LabelItemCounts.csv', 'LabelActivity.csv', 'LabelActivity_Summary.csv')]
         [string]$File
     )
-    switch ($File) {
-        'LabelItemCounts.csv' { [string[]]@('Label', 'LabelGuid', 'TagName', 'Workload', 'Count', 'IsAmbiguousName', 'IsExternalLabel', 'IsDirectEncryption', 'Result', 'Error') }
-        'LabelActivity.csv' { [string[]]@('Timestamp', 'Activity', 'User', 'Workload', 'Label', 'LabelGuid', 'OldLabel', 'OldLabelGuid', 'IsExternalLabel', 'IsDirectEncryption') }
-        'LabelActivity_Summary.csv' { [string[]]@('Label', 'OldLabel', 'Activity', 'Workload', 'Count', 'Users', 'FirstUtc', 'LastUtc') }
-    }
+    $section = 'ActivityExplorer'
+    if ($File -eq 'LabelItemCounts.csv') { $section = 'ContentExplorer' }
+    Get-OutputColumn -Section $section -File $File
 }
 
 function Test-GuidText {

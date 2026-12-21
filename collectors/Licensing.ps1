@@ -10,8 +10,10 @@
 
     Writes to <OutputPath>\raw\Licensing\:
       Organization_Full.json, SubscribedSkus_Full.json, LicenseHolders_Full.json  (raw Graph objects)
-      TenantInfo.csv, Licenses.csv, ServicePlans.csv, EntraP1.csv, DynamicGroupRule.txt,
-      LicenseGroups.csv, PurviewSuiteUsers.csv, CopilotUsers.csv
+      TenantInfo.csv, Licenses.csv, ServicePlans.csv, Capabilities.csv, EntraP1.csv,
+      DynamicGroupRule.txt, LicenseGroups.csv, PurviewSuiteUsers.csv, CopilotUsers.csv,
+      GroupOwners.csv (Microsoft 365 groups with owner, member, and guest counts),
+      Guests.csv (guest users and whether they hold a license)
 
     Writes <OutputPath>\status\Licensing.json and appends to
     <OutputPath>\logs\Licensing.transcript.txt.
@@ -127,6 +129,9 @@ try {
     Invoke-DataPoint -Name 'Service plans' -OutFile (Join-Path -Path $rawFolder -ChildPath 'ServicePlans.csv') -Status $status -ScriptBlock {
         ConvertTo-ServicePlanRow -Index $index
     }
+    Invoke-DataPoint -Name 'Capabilities' -OutFile (Join-Path -Path $rawFolder -ChildPath 'Capabilities.csv') -Status $status -ScriptBlock {
+        ConvertTo-CapabilityRow -Index $index
+    }
     Invoke-DataPoint -Name 'Entra ID P1 and P2' -OutFile (Join-Path -Path $rawFolder -ChildPath 'EntraP1.csv') -Status $status -ScriptBlock {
         ConvertTo-EntraPremiumRow -Index $index
     }
@@ -148,8 +153,7 @@ try {
 
     # Names of the groups that assign those SKUs. A group that cannot be read keeps its ID.
     $groupIds = @(Get-AssignmentGroupId -Users @($holders) -SkuId $querySkuIds)
-    $groupRows = Invoke-DataPoint -Name 'License assignment groups' -OutFile (Join-Path -Path $rawFolder -ChildPath 'LicenseGroups.csv') -Status $status -PassThru `
-        -Columns @('GroupId', 'DisplayName', 'Mail', 'SecurityEnabled', 'GroupTypes', 'MembershipRule', 'Error') -ScriptBlock {
+    $groupRows = Invoke-DataPoint -Name 'License assignment groups' -OutFile (Join-Path -Path $rawFolder -ChildPath 'LicenseGroups.csv') -Status $status -PassThru -ScriptBlock {
         if (-not $holdersOk) { throw 'License holders were not collected, so assignment groups cannot be read.' }
         foreach ($groupId in $groupIds) {
             $row = [ordered]@{ GroupId = $groupId; DisplayName = $null; Mail = $null; SecurityEnabled = $null; GroupTypes = $null; MembershipRule = $null; Error = $null }
@@ -189,6 +193,28 @@ try {
         if (-not $purviewOk) { throw 'Purview Suite users were not built, so HasPurviewSuite cannot be set.' }
         $purviewIds = [string[]]@($purviewRows | ForEach-Object { $_.UserId })
         ConvertTo-PlanHolderRow -Users @($holders) -Index $index -SkuId $index.CopilotSkuIds -PlanId $index.CopilotPlanIds -GroupName $groupNames -PurviewHolderId $purviewIds
+    }
+
+    # Microsoft 365 groups, for the join with SharePoint group sites (raw\Joined\Sites.csv).
+    # A group whose owners or members cannot be read keeps its row, with the error.
+    Invoke-DataPoint -Name 'Group owners' -OutFile (Join-Path -Path $rawFolder -ChildPath 'GroupOwners.csv') -Status $status -ScriptBlock {
+        $groups = @(Get-GraphCollection -Uri (Get-UnifiedGroupQueryUri))
+        foreach ($group in $groups) {
+            $groupId = [string](Get-PropertyValue -InputObject $group -Name 'id')
+            $owners = $null
+            $members = $null
+            $errors = New-Object System.Collections.Generic.List[string]
+            try { $owners = @(Get-GraphCollection -Uri (Get-GroupRelationQueryUri -GroupId $groupId -Relation owners)) }
+            catch { $errors.Add(('owners: {0}' -f $_.Exception.Message)) }
+            try { $members = @(Get-GraphCollection -Uri (Get-GroupRelationQueryUri -GroupId $groupId -Relation members)) }
+            catch { $errors.Add(('members: {0}' -f $_.Exception.Message)) }
+            if ($errors.Count -gt 0) { Write-Warn -Message ('Could not fully read group {0}: {1}' -f $groupId, ($errors -join '; ')) }
+            ConvertTo-GroupOwnerRow -Group $group -Owners $owners -Members $members -ErrorText ($errors -join '; ')
+        }
+    }
+
+    Invoke-DataPoint -Name 'Guests' -OutFile (Join-Path -Path $rawFolder -ChildPath 'Guests.csv') -Status $status -ScriptBlock {
+        ConvertTo-GuestRow -Users @(Get-GraphCollection -Uri (Get-GuestQueryUri)) -Index $index
     }
 }
 catch {

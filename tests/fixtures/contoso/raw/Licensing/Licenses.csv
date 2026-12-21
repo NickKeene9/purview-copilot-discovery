@@ -1,5 +1,5 @@
 "SkuPartNumber","SkuId","CapabilityStatus","ConsumedUnits","PrepaidEnabled","PrepaidSuspended","PrepaidWarning","PrepaidLockedOut","AppliesTo","ServicePlanCount","IsCopilotSku","HasCopilotPlan","HasPurviewSuitePlan","HasEntraP1Plan","HasEntraP2Plan"
-"INFORMATION_PROTECTION_COMPLIANCE","7e57c0de-5c00-4000-8000-000000000003","Enabled","3","10","0","0","0","User","3","False","False","True","False","False"
+"INFORMATION_PROTECTION_COMPLIANCE","7e57c0de-5c00-4000-8000-000000000003","Enabled","3","10","0","0","0","User","4","False","False","True","False","False"
 "Microsoft_365_Copilot","7e57c0de-5c00-4000-8000-000000000002","Enabled","4","10","0","0","0","User","3","True","True","False","False","False"
 "POWER_BI_STANDARD","7e57c0de-5c00-4000-8000-000000000004","Suspended","0","0","100","0","0","User","1","False","False","False","False","False"
 "SPE_E3","7e57c0de-5c00-4000-8000-000000000001","Enabled","42","50","0","0","0","User","3","False","False","False","True","False"

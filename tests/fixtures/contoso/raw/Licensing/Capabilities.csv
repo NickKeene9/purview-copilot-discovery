@@ -1,0 +1,8 @@
+"Capability","Available","UnlockingPlansFound","Skus","LicensedUserCount","PlansInMap","Verified","Description"
+"CopilotDlp","True","MIP_S_CLP2","INFORMATION_PROTECTION_COMPLIANCE","3","MIP_S_CLP2","False","DLP policies for the Microsoft 365 Copilot location, which stop Copilot from using labeled or sensitive content in responses."
+"AutoLabeling","True","MIP_S_CLP2","INFORMATION_PROTECTION_COMPLIANCE","3","MIP_S_CLP2","False","Service-side auto-labeling policies, which label files in SharePoint and OneDrive and mail in Exchange without user action."
+"TeamsDlp","True","COMMUNICATIONS_DLP","INFORMATION_PROTECTION_COMPLIANCE","3","COMMUNICATIONS_DLP","False","DLP policies for Teams chat and channel messages."
+"AuditPremium","False","","","0","M365_ADVANCED_AUDITING","False","Audit (Premium): longer audit log retention and the high-value events that show which items Copilot and users accessed."
+"SensitivityLabelsBasic","True","MIP_S_CLP1","SPE_E3","42","MIP_S_CLP1; RMS_S_ENTERPRISE; RMS_S_PREMIUM","False","Manual sensitivity labels in Office apps, with encryption."
+"DlpExchangeSpoOdb","True","EXCHANGE_S_ENTERPRISE","SPE_E3","42","EXCHANGE_S_ENTERPRISE; BPOS_S_DlpAddOn; SHAREPOINTENTERPRISE","False","DLP policies for Exchange email, SharePoint sites, and OneDrive accounts."
+"EntraP1","True","AAD_PREMIUM","SPE_E3","42","AAD_PREMIUM; AAD_PREMIUM_P2","False","Entra ID P1, which dynamic membership groups need for each member."

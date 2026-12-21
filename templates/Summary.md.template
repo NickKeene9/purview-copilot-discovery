@@ -22,7 +22,7 @@ This folder contains client data. Store it per the engagement retention rules an
 
 {{FindingTable}}
 
-Findings.md lists each finding with its evidence, impact, recommendation, and plan phase. Findings.csv has the same content for filtering.
+Findings.xlsx is the remediation tracker: issues with the fix, effort, owner, and status, plus the full evidence, the checks that passed, and the checks that did not run. Findings.md is a short read of the same results. Findings.csv and the findings folder hold every field as CSV.
 
 ## Files in this folder
 

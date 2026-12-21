@@ -48,15 +48,15 @@ Every section that was run succeeded.
 
 | Status | Count |
 |---|---|
-| High | 7 |
-| Medium | 9 |
-| Low | 3 |
-| Info | 4 |
-| Not evaluated | 0 |
-| Rule errors | 0 |
-| Did not fire | 8 |
+| High | 11 |
+| Medium | 12 |
+| Low | 5 |
+| Info | 6 |
+| Not licensed | 0 |
+| Not checked | 0 |
+| Passed | 13 |
 
-Findings.md lists each finding with its evidence, impact, recommendation, and plan phase. Findings.csv has the same content for filtering.
+Findings.xlsx is the remediation tracker: issues with the fix, effort, owner, and status, plus the full evidence, the checks that passed, and the checks that did not run. Findings.md is a short read of the same results. Findings.csv and the findings folder hold every field as CSV.
 
 ## Files in this folder
 

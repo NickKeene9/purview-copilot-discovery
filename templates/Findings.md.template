@@ -1,21 +1,19 @@
 # Findings: {{TenantName}}
 
-Generated {{GeneratedUtc}} from the files in this run folder. The discovery was read-only: nothing was changed in the tenant. Each recommendation names the change for the operator to review and make; the tool never runs it.
+Generated {{GeneratedUtc}} by purview-copilot-discovery {{Version}}. Read-only: nothing was changed in the tenant. This report contains client data.
 
-Evidence values come from the tenant data in `raw\`. This report contains client data: store it per the engagement retention rules and delete it at close-out.
+{{CountLine}}
 
-## Summary
+## Top issues
 
-{{SummaryTable}}
+{{TopIssues}}
 
-{{Findings}}
+## Other issues
 
-## Not evaluated
+{{OtherIssues}}
 
-Rules that could not run, usually because their section failed or was not run. Rerun the section with `-Section <Name> -ResumeFolder <this folder>` and the findings are rebuilt.
+## Not checked
 
-{{NotEvaluated}}
+{{NotChecked}}
 
-## Checks that did not fire
-
-{{NotFired}}
+Evidence, fix commands, owners, and status tracking are in Findings.xlsx; Findings.csv and the findings folder hold the same data as CSV.

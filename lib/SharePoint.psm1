@@ -19,39 +19,10 @@ Set-StrictMode -Version 2.0
 $script:ZeroGuid = '00000000-0000-0000-0000-000000000000'
 $script:StaleDays = 180
 
-# Get-SPOTenant properties written to SPOTenant.csv, in order.
+# Column lists live in lib\OutputColumns.json. SPOTenant.csv holds the Get-SPOTenant properties
+# in order, then MissingProperties.
 # VERIFY: property names on the installed Microsoft.Online.SharePoint.PowerShell version. A name
 # the tenant object does not have is listed in the MissingProperties column instead of failing.
-$script:TenantSettingNames = @(
-    'SharingCapability',
-    'OneDriveSharingCapability',
-    'DefaultSharingLinkType',
-    'DefaultLinkPermission',
-    'RequireAnonymousLinksExpireInDays',
-    'FileAnonymousLinkType',
-    'FolderAnonymousLinkType',
-    'ExternalUserExpirationRequired',
-    'ExternalUserExpireInDays',
-    'PreventExternalUsersFromResharing',
-    'ShowEveryoneClaim',
-    'ShowEveryoneExceptExternalUsersClaim',
-    'ShowAllUsersClaim',
-    'ConditionalAccessPolicy',
-    'EnableAIPIntegration',
-    'EnableSensitivityLabelforPDF',
-    'SharingDomainRestrictionMode',
-    'SharingAllowedDomainList',
-    'SharingBlockedDomainList',
-    'EmailAttestationRequired',
-    'EmailAttestationReAuthDays'
-)
-
-$script:SiteColumns = @(
-    'Url', 'Title', 'Template', 'IsPersonalSite', 'Owner', 'IsOwnerless', 'IsTeamsConnected', 'IsTeamsChannelConnected', 'GroupId',
-    'SharingCapability', 'AllowsExternalSharing', 'SensitivityLabel', 'SensitivityLabelPath', 'HasSensitivityLabel',
-    'StorageUsageCurrent', 'LastContentModifiedDate', 'DaysSinceContentModified', 'IsStale', 'LockState',
-    'ConditionalAccessPolicy', 'RestrictContentOrgWideSearch', 'RestrictedAccessControl', 'RestrictedAccessControlGroups'
-)
 
 function Get-SharePointColumn {
     <#
@@ -67,11 +38,7 @@ function Get-SharePointColumn {
     param(
         [Parameter(Mandatory = $true)][ValidateSet('SPOTenant.csv', 'SPOSites.csv', 'SPOSites_Summary.csv')][string]$File
     )
-    switch ($File) {
-        'SPOTenant.csv' { return [string[]](@($script:TenantSettingNames) + 'MissingProperties') }
-        'SPOSites.csv' { return [string[]]$script:SiteColumns }
-        default { return [string[]]@('Category', 'Name', 'Count') }
-    }
+    Get-OutputColumn -Section 'SharePoint' -File $File
 }
 
 function Get-SpoAdminUrl {
@@ -138,7 +105,8 @@ function ConvertTo-SpoTenantRow {
     if ($null -eq $item) { throw 'Get-SPOTenant returned nothing.' }
     $row = [ordered]@{}
     $missing = New-Object System.Collections.Generic.List[string]
-    foreach ($name in $script:TenantSettingNames) {
+    $settingNames = @(Get-SharePointColumn -File 'SPOTenant.csv' | Where-Object { $_ -ne 'MissingProperties' })
+    foreach ($name in $settingNames) {
         if ($null -eq $item.PSObject.Properties[$name]) {
             $missing.Add($name)
             $row[$name] = ''

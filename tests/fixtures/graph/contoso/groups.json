@@ -25,6 +25,83 @@
         "DynamicMembership"
       ],
       "membershipRule": "user.department -eq \"Finance\""
+    },
+    {
+      "id": "7e57c0de-6a00-4000-8000-000000000001",
+      "displayName": "HR",
+      "mail": "hr@contoso.com",
+      "securityEnabled": false,
+      "groupTypes": [
+        "Unified"
+      ],
+      "membershipRule": null,
+      "visibility": "Private",
+      "createdDateTime": "2024-02-01T09:00:00Z",
+      "fakeOwners": [
+        "7e57c0de-0500-4000-8000-000000000003"
+      ],
+      "fakeMembers": [
+        "7e57c0de-0500-4000-8000-000000000003",
+        "7e57c0de-0500-4000-8000-000000000001",
+        "7e57c0de-0500-4000-8000-000000000006"
+      ]
+    },
+    {
+      "id": "7e57c0de-6a00-4000-8000-000000000002",
+      "displayName": "Finance Budget",
+      "mail": "finance-budget@contoso.com",
+      "securityEnabled": false,
+      "groupTypes": [
+        "Unified"
+      ],
+      "membershipRule": null,
+      "visibility": "Private",
+      "createdDateTime": "2024-03-11T09:00:00Z",
+      "fakeOwners": [],
+      "fakeMembers": [
+        "7e57c0de-0500-4000-8000-000000000002",
+        "7e57c0de-0500-4000-8000-000000000004"
+      ]
+    },
+    {
+      "id": "7e57c0de-6a00-4000-8000-000000000003",
+      "displayName": "Project Falcon",
+      "mail": "project-falcon@contoso.com",
+      "securityEnabled": false,
+      "groupTypes": [
+        "Unified"
+      ],
+      "membershipRule": null,
+      "visibility": "Public",
+      "createdDateTime": "2025-05-19T09:00:00Z",
+      "fakeOwners": [
+        "7e57c0de-0500-4000-8000-000000000001",
+        "7e57c0de-0500-4000-8000-000000000007"
+      ],
+      "fakeMembers": [
+        "7e57c0de-0500-4000-8000-000000000001",
+        "7e57c0de-0500-4000-8000-000000000007",
+        "7e57c0de-0500-4000-8000-000000000002"
+      ]
+    },
+    {
+      "id": "7e57c0de-6a00-4000-8000-000000000004",
+      "displayName": "Exec Leadership",
+      "mail": "exec-leadership@contoso.com",
+      "securityEnabled": false,
+      "groupTypes": [
+        "Unified"
+      ],
+      "membershipRule": null,
+      "visibility": "Private",
+      "createdDateTime": "2023-09-04T09:00:00Z",
+      "fakeOwners": [
+        "7e57c0de-0500-4000-8000-000000000001"
+      ],
+      "fakeMembers": [
+        "7e57c0de-0500-4000-8000-000000000001",
+        "7e57c0de-0500-4000-8000-000000000003"
+      ]
     }
   ]
 }

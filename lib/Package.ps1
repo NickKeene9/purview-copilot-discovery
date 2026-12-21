@@ -259,7 +259,8 @@ function Get-SectionSummary {
             continue
         }
         $points = @(Get-PropertyValue -InputObject $status -Name 'DataPoints' -Default @() | Where-Object { $null -ne $_ })
-        $failed = @($points | Where-Object { [string](Get-PropertyValue -InputObject $_ -Name 'Result') -ne 'Success' })
+        # NotLicensed is not a failure: the tenant does not have the feature.
+        $failed = @($points | Where-Object { @('Success', 'NotLicensed') -notcontains [string](Get-PropertyValue -InputObject $_ -Name 'Result') })
         $failedNames = @($failed | ForEach-Object { [string](Get-PropertyValue -InputObject $_ -Name 'Name') })
         $errorText = ConvertTo-TextValue -Value (Get-PropertyValue -InputObject $status -Name 'Error')
         $noteParts = New-Object System.Collections.Generic.List[string]
@@ -307,7 +308,7 @@ function Get-RunKeyCount {
         The section status is trusted first: a data point that succeeded gives its row
         count, and one that failed is reported as failed even if an older file is still on
         disk. Without a status entry, the rows of the file are counted. State is Collected,
-        Failed, or NotCollected.
+        Failed, NotLicensed, or NotCollected.
     .PARAMETER RunFolder
         Run folder.
     .EXAMPLE
@@ -324,28 +325,23 @@ function Get-RunKeyCount {
             $statusCache[$definition.Section] = Read-SectionStatus -OutputPath $RunFolder -Section $definition.Section
         }
         $status = $statusCache[$definition.Section]
-        $relative = 'raw/{0}/{1}' -f $definition.Section, $definition.File
         $display = 'raw\{0}\{1}' -f $definition.Section, $definition.File
         $filePath = Join-Path -Path (Join-Path -Path (Join-Path -Path $RunFolder -ChildPath 'raw') -ChildPath $definition.Section) -ChildPath $definition.File
 
-        $point = $null
-        if ($null -ne $status) {
-            foreach ($candidate in @(Get-PropertyValue -InputObject $status -Name 'DataPoints' -Default @() | Where-Object { $null -ne $_ })) {
-                $outFile = ([string](Get-PropertyValue -InputObject $candidate -Name 'OutputFile')) -replace '\\', '/'
-                $pointName = [string](Get-PropertyValue -InputObject $candidate -Name 'Name')
-                $matchesFile = $outFile -and (($outFile -eq $relative) -or $outFile.EndsWith('/' + $relative, [System.StringComparison]::OrdinalIgnoreCase))
-                $matchesName = (-not $outFile) -and ($pointName -eq [System.IO.Path]::GetFileNameWithoutExtension($definition.File))
-                if ($matchesFile -or $matchesName) { $point = $candidate }
-            }
-        }
+        $point = Get-DataPointForFile -Status $status -Section $definition.Section -File $definition.File
 
         $state = 'NotCollected'
         $count = $null
         $detail = ''
         if ($null -ne $point) {
-            if ([string](Get-PropertyValue -InputObject $point -Name 'Result') -eq 'Success') {
+            $pointResult = [string](Get-PropertyValue -InputObject $point -Name 'Result')
+            if ($pointResult -eq 'Success') {
                 $state = 'Collected'
                 $count = [int](Get-PropertyValue -InputObject $point -Name 'RowCount' -Default 0)
+            }
+            elseif ($pointResult -eq 'NotLicensed') {
+                $state = 'NotLicensed'
+                $detail = 'Not licensed in this tenant.'
             }
             else {
                 $state = 'Failed'
@@ -384,7 +380,7 @@ function Get-RunKeyCount {
 function Get-FindingSeverityCount {
     <#
     .SYNOPSIS
-        Counts the findings in Findings.csv: fired by severity, not evaluated, rule errors, and did not fire.
+        Counts the findings in Findings.csv: issues by severity, then not licensed, not checked, and passed.
     .PARAMETER RunFolder
         Run folder.
     .OUTPUTS
@@ -417,9 +413,9 @@ function Get-FindingSeverityCount {
     foreach ($severity in @('High', 'Medium', 'Low', 'Info')) {
         $rows.Add([pscustomobject]@{ Name = $severity; Count = @($all | Where-Object { $_.Status -eq 'Fired' -and $_.Severity -eq $severity }).Count })
     }
-    $rows.Add([pscustomobject]@{ Name = 'Not evaluated'; Count = @($all | Where-Object { $_.Status -eq 'NotEvaluated' }).Count })
-    $rows.Add([pscustomobject]@{ Name = 'Rule errors'; Count = @($all | Where-Object { $_.Status -eq 'Error' }).Count })
-    $rows.Add([pscustomobject]@{ Name = 'Did not fire'; Count = @($all | Where-Object { $_.Status -eq 'NotFired' }).Count })
+    $rows.Add([pscustomobject]@{ Name = 'Not licensed'; Count = @($all | Where-Object { $_.Status -eq 'NotLicensed' }).Count })
+    $rows.Add([pscustomobject]@{ Name = 'Not checked'; Count = @($all | Where-Object { ($_.Status -eq 'NotEvaluated') -or ($_.Status -eq 'Error') }).Count })
+    $rows.Add([pscustomobject]@{ Name = 'Passed'; Count = @($all | Where-Object { $_.Status -eq 'NotFired' }).Count })
     [pscustomobject]@{
         Available = $available
         Detail    = $detail
@@ -573,6 +569,7 @@ function ConvertTo-SummaryMarkdown {
         $value = 'Not collected'
         if ($item.State -eq 'Collected') { $value = [string]$item.Count }
         elseif ($item.State -eq 'Failed') { $value = 'Failed' }
+        elseif ($item.State -eq 'NotLicensed') { $value = 'Not licensed' }
         , @($item.Name, $value, $item.File, $item.Detail)
     }
     $countTable = ConvertTo-MarkdownTable -Header 'Item', 'Count', 'Source', 'Note' -Rows @($countRows)

@@ -1,0 +1,9 @@
+[
+  {
+    "Name": "PolicyConfig",
+    "Identity": "PolicyConfig",
+    "EnableLabelCoauth": false,
+    "EnableSpoAipMigration": true,
+    "PurviewLabelConsent": false
+  }
+]

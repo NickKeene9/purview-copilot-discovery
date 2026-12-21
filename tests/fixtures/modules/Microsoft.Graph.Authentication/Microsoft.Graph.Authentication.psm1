@@ -10,7 +10,8 @@
     Environment variables:
       PURVIEW_DISCOVERY_FAKE_GRAPH_DATA     Folder with organization.json, subscribedSkus.json, users.json, groups.json.
       PURVIEW_DISCOVERY_FAKE_GRAPH_LOG      File that receives one JSON line per call.
-      PURVIEW_DISCOVERY_FAKE_GRAPH_FAIL     Comma-separated failures: Connect, organization, subscribedSkus, users, groups.
+      PURVIEW_DISCOVERY_FAKE_GRAPH_FAIL     Comma-separated failures: Connect, organization, subscribedSkus, users, groups,
+                                            guests, unifiedGroups, groupowners:<id>, groupmembers:<id>.
       PURVIEW_DISCOVERY_FAKE_GRAPH_ACCOUNT  Account returned by Get-MgContext. Default admin@contoso.com.
 
     Users are served two per page with @odata.nextLink, to exercise paging.
@@ -139,6 +140,10 @@ function Invoke-MgGraphRequest {
         if (Test-FakeGraphFailure -Name 'subscribedSkus') { throw 'Fake subscribedSkus failure.' }
         return [pscustomobject]@{ value = @(Get-FakeGraphData -Name 'subscribedSkus') }
     }
+    if (($path -eq 'v1.0/users') -and ($query -match "userType eq 'Guest'")) {
+        if (Test-FakeGraphFailure -Name 'guests') { throw 'Fake guests failure.' }
+        return [pscustomobject]@{ value = @(Get-FakeGraphData -Name 'users' | Where-Object { $_.userType -eq 'Guest' }) }
+    }
     if ($path -eq 'v1.0/users') {
         if (Test-FakeGraphFailure -Name 'users') { throw 'Fake users failure.' }
         if ($query -notmatch 'skuId eq ([0-9a-fA-F-]{36})') { throw 'The fake expects a skuId filter.' }
@@ -155,12 +160,37 @@ function Invoke-MgGraphRequest {
         }
         return [pscustomobject]$response
     }
+    if ($path -eq 'v1.0/groups') {
+        if (Test-FakeGraphFailure -Name 'unifiedGroups') { throw 'Fake unified groups failure.' }
+        if ($query -notmatch "groupTypes/any\(c:c eq 'Unified'\)") { throw 'The fake expects the Unified group filter.' }
+        $unified = @(Get-FakeGraphData -Name 'groups' | Where-Object { @($_.groupTypes) -contains 'Unified' } | ForEach-Object {
+                [pscustomobject]@{ id = $_.id; displayName = $_.displayName; visibility = $_.visibility; createdDateTime = $_.createdDateTime }
+            })
+        return [pscustomobject]@{ value = $unified }
+    }
+    if ($path -match '^v1\.0/groups/([0-9a-fA-F-]{36})/(owners|members)$') {
+        $groupId = $Matches[1]
+        $relation = $Matches[2]
+        if (Test-FakeGraphFailure -Name ('group' + $relation + ':' + $groupId)) { throw ('Fake {0} failure for {1}.' -f $relation, $groupId) }
+        $group = @(Get-FakeGraphData -Name 'groups' | Where-Object { $_.id -eq $groupId }) | Select-Object -First 1
+        if ($null -eq $group) { throw ('Resource {0} does not exist.' -f $groupId) }
+        $ids = @($group.fakeOwners)
+        if ($relation -eq 'members') { $ids = @($group.fakeMembers) }
+        $people = @(Get-FakeGraphData -Name 'users' | Where-Object { $ids -contains $_.id } | ForEach-Object {
+                [pscustomobject]@{ '@odata.type' = '#microsoft.graph.user'; id = $_.id; userPrincipalName = $_.userPrincipalName; userType = $_.userType }
+            })
+        return [pscustomobject]@{ value = $people }
+    }
     if ($path -match '^v1\.0/groups/([0-9a-fA-F-]{36})$') {
         if (Test-FakeGraphFailure -Name 'groups') { throw 'Fake groups failure.' }
         $groupId = $Matches[1]
         $group = @(Get-FakeGraphData -Name 'groups' | Where-Object { $_.id -eq $groupId }) | Select-Object -First 1
         if ($null -eq $group) { throw ('Resource {0} does not exist or one of its queried reference-property objects are not present.' -f $groupId) }
-        return $group
+        $copy = [ordered]@{}
+        foreach ($property in $group.PSObject.Properties) {
+            if ($property.Name -notlike 'fake*') { $copy[$property.Name] = $property.Value }
+        }
+        return [pscustomobject]$copy
     }
     throw ('The fake has no response for {0}' -f $Uri)
 }

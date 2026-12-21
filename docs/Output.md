@@ -8,19 +8,26 @@ Every run writes one folder on the machine that runs it: `<OutputRoot>\<TenantNa
 
 ```
 contoso_20260101-0900\
-  Summary.md  Summary.csv  Findings.md  Findings.csv  ManualSteps.md
+  Summary.md  Summary.csv  Findings.xlsx  Findings.md  Findings.csv  ManualSteps.md
   RunManifest.json  Hashes.csv
-  raw\Licensing\  raw\Purview\  raw\SharePoint\  raw\ContentExplorer\  raw\ActivityExplorer\
+  findings\<RuleId>.csv
+  raw\Licensing\  raw\Purview\  raw\SharePoint\  raw\Joined\  raw\ContentExplorer\  raw\ActivityExplorer\
   status\  logs\  Imports\
 ```
 
-Read in this order: `Summary.md`, then `Findings.md`, then `ManualSteps.md`. The `raw\` files are the evidence behind both.
+Read in this order: `Summary.md`, then `Findings.xlsx` (or `Findings.md` for a short read), then `ManualSteps.md`. The `raw\` files are the evidence behind all of them.
+
+To rebuild the join, the findings, the workbook, and packaging from the raw data with no sign-in (after a rules change, or to add Findings.xlsx once ImportExcel is installed):
+
+```powershell
+.\Invoke-PurviewDiscovery.ps1 -ReportOnly -ResumeFolder .\Output\contoso_20260101-0900
+```
 
 ## Conventions in every file
 
 - **Label references** are always `Path (guid)`, for example `Confidential/All Employees (7e57c0de-1abe-4000-8000-000000000004)`, because sub-label names repeat under different parents. A reference that cannot be resolved is written as `Unresolved label (guid)`, `Ambiguous label name (name)`, or `Unknown label (name)`. Nothing is guessed.
 - **Raw JSON next to each CSV.** Every CSV built from a cmdlet has a `<Name>_Full.json` with the full objects the cmdlet returned. If a column is empty that should not be, the value is in the JSON. That usually means a property name marked `# VERIFY:` in the code is different on the module version in use.
-- **CSV files** are UTF-8 with a header row, even when empty, so a file with no rows still means "collected, nothing found".
+- **CSV files** are UTF-8 with a header row, even when empty, so a file with no rows still means "collected, nothing found". The columns of every file are defined once, in `lib\OutputColumns.json`. A data point that failed or was not licensed writes no file at all, and its status entry says why, so a missing file never reads as "nothing found".
 - **Times** are UTC, ISO 8601 (`2026-12-01T09:00:00Z`).
 - **Booleans** are `True` or `False`. An empty cell means the value was not available, not `False`.
 
@@ -29,7 +36,10 @@ Read in this order: `Summary.md`, then `Findings.md`, then `ManualSteps.md`. The
 | File | Contents |
 |---|---|
 | `Summary.md`, `Summary.csv` | Tenant, run times, operator, machine, the result of every section (merged across reruns, with the names of failed data points), key counts (labels, label policies, DLP policies, DLP rules, sites, Copilot users, Purview Suite users), finding counts by severity, and the exact rerun command for any section that did not succeed. `Summary.csv` has the same content as rows of Category, Name, Value, Detail. |
-| `Findings.md`, `Findings.csv` | One entry per rule in `rules\findings.json`. `Findings.md` groups fired findings by severity, each with its evidence from the data, impact, recommendation, and engagement phase. `Findings.csv` has one row per rule: Id, Severity, Status, Title, Source, EvidenceCount, Evidence, Detail, Impact, Recommendation, Phase. |
+| `Findings.xlsx` | The remediation tracker, written when the ImportExcel module is installed (no Excel, no COM). Sheets: **Summary** (tenant, date, version, issues by severity and by area, status legend), **Findings** (issues only, sorted by severity, then area, then rule ID: #, Severity, Area, Finding, What we found, Why it matters, Fix, Effort, Owner, Status, Notes, Command, Rule ID; Status is a dropdown of Open, In progress, Done, Accepted risk), **Evidence** (Rule ID, Finding, Item, Detail: every item, with no cap), **Passed** (Rule ID, Area, Check, Result), and **Not checked** (Rule ID, Area, Check, Status, Reason). Header rows are frozen and filtered, severity cells are colored, and every sheet prints landscape, one page wide. Every cell is plain text: tenant text that starts with `=` never becomes a formula. Without ImportExcel the run warns once, with the install command, and writes everything else. |
+| `Findings.md` | A short read: one count line, the High issues with what we found and the fix, a table of the other issues, and the checks that did not run. No commands and no evidence lists: those are in Findings.xlsx and Findings.csv. |
+| `Findings.csv` | Every field of every rule, one row per rule: Id, Severity, Area, Status, DisplayStatus, Title, Found, Effort, Source, EvidenceCount, Evidence (the first 10 items, then `plus N more (see Evidence sheet)`), Detail, Impact, Fix, Command, Capability, Phase. |
+| `findings\<RuleId>.csv` | The full evidence of each issue: RuleId, Finding, Item, Detail. Only issues get a file; a file for a rule that no longer fires is removed when the findings are rebuilt. |
 | `ManualSteps.md` | The portal-only items, with the tenant name filled in and the `Imports\` subfolder to save each one in. See [Manual steps](#manual-steps-and-imports). |
 | `RunManifest.json` | Tool version (from `VERSION`), run ID, UTC start and end, operator UPN, machine name, PowerShell edition and version, module versions, the parameters of every invocation, section results, and findings counts. |
 | `Hashes.csv` | Path, Bytes, LastWriteTimeUtc, SHA256, and Error for every file in the folder except `Hashes.csv` itself, in ordinal path order. Written after the transcript stops, so it covers every file in its final form. The SHA-256 of `Hashes.csv` is printed to the console. |
@@ -37,12 +47,13 @@ Read in this order: `Summary.md`, then `Findings.md`, then `ManualSteps.md`. The
 
 ### Finding status
 
-| Status | Meaning |
-|---|---|
-| `Fired` | The condition is true in the data. The finding applies. |
-| `NotFired` | The data was there and the condition is false. |
-| `NotEvaluated` | A source file is missing, because its section did not run or failed. The detail names the section and its result. This never means "no issue". |
-| `Error` | The rule is invalid, or reads a column the file does not have. Fix the rule or the collector. |
+| Status | Shown as | Meaning |
+|---|---|---|
+| `Fired` | Issue | The condition is true in the data. The finding applies. |
+| `NotFired` | Pass | The data was there and the condition is false. |
+| `NotLicensed` | Not licensed | The tenant has no plan for the feature the rule checks (from `raw\Licensing\Capabilities.csv`), or the cmdlet that reads its data said the feature is not licensed. The detail says which license would unlock it. This is not a failure and needs no rerun. |
+| `NotEvaluated` | Not checked | A source file is missing, because its section did not run or its data point failed. The detail names the step and the rerun. This never means "no issue". |
+| `Error` | Not checked | The rule is invalid, or reads a column the file does not have. Fix the rule or the collector. |
 
 ## raw\Licensing\ (Microsoft Graph)
 
@@ -56,6 +67,9 @@ Read in this order: `Summary.md`, then `Findings.md`, then `ManualSteps.md`. The
 | `DynamicGroupRule.txt` | A ready-to-paste dynamic membership rule for users with MIP_S_CLP2 enabled, using the tenant's plan ID, with a note that every member needs Entra ID P1. If the tenant has no P1, it says so and suggests a static group. |
 | `TenantInfo.csv` | TenantId, DisplayName, DefaultDomain, InitialDomain, VerifiedDomains. The tenant ID is used to tell direct encryption apart from labels. |
 | `LicenseGroups.csv` | Groups that assign Copilot or Purview Suite licenses: GroupId, DisplayName, Mail, SecurityEnabled, GroupTypes, MembershipRule, Error |
+| `Capabilities.csv` | One row per capability in `rules\license-map.json`: Capability, Available, UnlockingPlansFound, Skus, LicensedUserCount, PlansInMap, Verified, Description. A capability is available when a SKU with enabled or warning seats includes one of its service plans. Data points and rules that need a capability the tenant lacks report Not licensed without calling the cmdlet. |
+| `GroupOwners.csv` | One row per Microsoft 365 (Unified) group: GroupId, DisplayName, Visibility, OwnerCount, OwnerUPNs, MemberCount, GuestMemberCount, CreatedDateTime, Error. Feeds the join step, so a group-connected site whose owners are in Entra is not reported as ownerless. |
+| `Guests.csv` | Guest accounts: UserPrincipalName, DisplayName, Mail, AccountEnabled, CreatedDateTime, HasLicense, AssignedSkus. Last sign-in is not collected, because it needs the AuditLog.Read.All scope. |
 | `Organization_Full.json`, `SubscribedSkus_Full.json`, `LicenseHolders_Full.json` | Raw Graph responses |
 
 ## raw\Purview\ (Exchange Online and IPPS)
@@ -78,6 +92,9 @@ Every CSV below has a matching `_Full.json`, except `LabelPolicySettings.csv` an
 | `AuditConfig.csv` | UnifiedAuditLogIngestionEnabled, AdminAuditLogEnabled, Source. Read from the Exchange Online session, before the IPPS sign-in, because the IPPS copy of the cmdlet may not report ingestion correctly (marked `# VERIFY:`). |
 | `IRMConfig.csv` | AzureRMSLicensingEnabled, SimplifiedClientAccessEnabled, DecryptAttachmentsForEncryptOnly, InternalLicensingEnabled |
 | `MailEnabledSecurityGroups.csv` | Candidate encryption groups for the top tier: Name, DisplayName, PrimarySmtpAddress, ExternalDirectoryObjectId, HiddenFromAddressListsEnabled, MemberJoinRestriction, ManagedBy, MemberCount, MemberCountError |
+| `PolicyConfig.csv` | From `Get-PolicyConfig`: EnableLabelCoauth, EnableSpoAipMigration, MissingProperties (marked `# VERIFY:`) |
+
+`LabelPolicies.csv` keeps only label policies. If `Get-LabelPolicy` returns objects of another type, they are left out and named in a console warning.
 
 `HasLegacyOwnerEntry` is `True` when a label's rights include an `IPC_USER_ID_OWNER` custom entry. That entry greys out the "add users or groups" options for the label in the portal.
 
@@ -91,7 +108,19 @@ Every CSV below has a matching `_Full.json`, except `LabelPolicySettings.csv` an
 | `SPOSites_Full.json` | Raw `Get-SPOSite -Limit All -Detailed` output |
 | `SPOSites_Summary.csv` | Category, Name, Count: the reference date, totals (sites, personal sites, Teams-connected, external sharing allowed, no label, ownerless, stale, Restricted Content Discovery, Restricted Access Control), then counts by template and by sharing capability |
 
-OneDrive personal sites are included only with `-IncludeOneDrive`. Site labels resolve to paths only when `raw\Purview\Labels_Full.json` exists in the same folder, so run Purview first (the default order does).
+OneDrive personal sites are included only with `-IncludeOneDrive`.
+
+`IsOwnerless` here means only that the site's Owner field is empty. Group-connected sites often have no site owner because their owners are the Microsoft 365 group's owners: use `raw\Joined\Sites.csv` for ownership. Site labels resolve to paths only when `raw\Purview\Labels_Full.json` exists in the same folder, so run Purview first (the default order does).
+
+## raw\Joined\ (join step, no sign-in)
+
+Built by the orchestrator after the collectors, from files already in the folder. `status\Joined.json` records the result.
+
+| File | Contents |
+|---|---|
+| `Sites.csv` | Every column of `SPOSites.csv`, plus IsGroupSite, GroupFound, GroupVisibility, GroupOwnerCount, GroupOwnerUPNs, GroupMemberCount, GroupGuestCount (from `raw\Licensing\GroupOwners.csv`), IsSystemSite (the template is in `rules\system-sites.json`, such as the search center, app catalog, and Teams channel sites), EffectiveOwner (the site owner when it is a person, else the group owners), and NoEffectiveOwner. NoEffectiveOwner is `True` only for a non-system site with no effective owner, or a group site whose group has 0 owners. |
+
+Without `GroupOwners.csv` the group columns are blank and the console says to rerun Licensing. Without `SPOSites.csv` the join fails and the SharePoint site rules report Not checked.
 
 ## raw\ContentExplorer\ (optional, experimental)
 
@@ -121,10 +150,11 @@ OneDrive personal sites are included only with `-IncludeOneDrive`. Site labels r
 
 | File | Contents |
 |---|---|
-| `<Section>.json` | Section, Result (`Success`, `Partial`, `Failed`, `TimedOut`), StartTimeUtc, EndTimeUtc, Error, and one entry per data point: Name, Result, RowCount, OutputFile, RawOutputFile, Cmdlet, Error, DurationSeconds. Saved after every data point, so a crash or timeout still leaves a record. |
+| `<Section>.json` | Section, Result (`Success`, `Partial`, `Failed`, `TimedOut`), StartTimeUtc, EndTimeUtc, Error, and one entry per data point: Name, Result (`Success`, `Failed`, `NotLicensed`), RowCount, OutputFile, RawOutputFile, Cmdlet, Error, DurationSeconds. Saved after every data point, so a crash or timeout still leaves a record. A `NotLicensed` entry keeps the cmdlet's own error text in Error. |
+| `Joined.json` | The join step's result, in the same shape. |
 | `Run.json` | Tenant name, run ID, creation time, and one record per invocation of the orchestrator (start, end, operator, machine, PowerShell version, parameters, modules, section results, findings and packaging results). Used to check that `-ResumeFolder` belongs to the same tenant. |
 
-A section is `Success` when no data point failed, `Failed` when every data point failed (or none ran), and `Partial` otherwise. Open its status file to see which, and why.
+A section is `Success` when every data point succeeded or was not licensed, `Failed` when every data point failed (or none ran), and `Partial` otherwise. Open its status file to see which, and why.
 
 ## logs\
 

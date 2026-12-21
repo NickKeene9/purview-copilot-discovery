@@ -1,0 +1,5 @@
+"GroupId","DisplayName","Visibility","OwnerCount","OwnerUPNs","MemberCount","GuestMemberCount","CreatedDateTime","Error"
+"7e57c0de-6a00-4000-8000-000000000001","HR","Private","1","lee.gu@contoso.com","3","1","2024-02-01T09:00:00Z",""
+"7e57c0de-6a00-4000-8000-000000000002","Finance Budget","Private","0","","2","0","2024-03-11T09:00:00Z",""
+"7e57c0de-6a00-4000-8000-000000000003","Project Falcon","Public","2","johanna.lorenz@contoso.com; megan.bowen@contoso.com","3","0","2025-05-19T09:00:00Z",""
+"7e57c0de-6a00-4000-8000-000000000004","Exec Leadership","Private","1","megan.bowen@contoso.com","2","0","2023-09-04T09:00:00Z",""

@@ -292,6 +292,69 @@ Describe 'Rerunning a section with -Section and -ResumeFolder' {
     }
 }
 
+Describe 'Rebuilding the report with -ReportOnly' {
+
+    BeforeAll {
+        $script:reportRoot = Join-Path -Path $TestDrive -ChildPath 'Output Report'
+        Get-DiscoveryRunResult -OutputRoot $script:reportRoot | Out-Null
+        $script:reportFolder = Get-OnlyRunFolder -OutputRoot $script:reportRoot
+        # Every raw section except Joined, which -ReportOnly must rebuild.
+        Get-ChildItem -LiteralPath (Join-Path -Path $PSScriptRoot -ChildPath 'fixtures/contoso/raw') -Directory | Where-Object { $_.Name -ne 'Joined' } | ForEach-Object {
+            Copy-Item -LiteralPath $_.FullName -Destination (Join-Path -Path $script:reportFolder -ChildPath 'raw') -Recurse -Force
+        }
+        $script:licensingBefore = [System.IO.File]::ReadAllText((Get-SectionStatusPath -OutputPath $script:reportFolder -Section 'Licensing'))
+        $script:invocationsBefore = @(([System.IO.File]::ReadAllText((Join-Path -Path $script:reportFolder -ChildPath 'status/Run.json')) | ConvertFrom-Json).Invocations).Count
+        # No collector exists in this folder, so any attempt to run one would fail the run.
+        $output = & "$PSScriptRoot/../Invoke-PurviewDiscovery.ps1" -ReportOnly -ResumeFolder $script:reportFolder -CollectorRoot $script:emptyCollectorFolder *>&1 | Out-String
+        $script:report = [pscustomobject]@{ ExitCode = $LASTEXITCODE; Output = $output }
+    }
+
+    It 'signs in to nothing and runs no collector' {
+        $script:report.ExitCode | Should -Be 0 -Because $script:report.Output
+        $script:report.Output | Should -Match 'Report only: no sign-in, no collectors'
+        $script:report.Output | Should -Not -Match 'Section: Licensing'
+        [System.IO.File]::ReadAllText((Get-SectionStatusPath -OutputPath $script:reportFolder -Section 'Licensing')) | Should -BeExactly $script:licensingBefore
+    }
+
+    It 'rebuilds the join, the findings, and the evidence files from the raw data' {
+        Test-Path -LiteralPath (Join-Path -Path $script:reportFolder -ChildPath 'raw/Joined/Sites.csv') | Should -BeTrue
+        $findings = @(Import-Csv -LiteralPath (Join-Path -Path $script:reportFolder -ChildPath 'Findings.csv'))
+        @($findings | Where-Object { $_.Status -eq 'Fired' }).Count | Should -Be 34
+        @($findings | Where-Object { $_.Status -eq 'NotEvaluated' }).Count | Should -Be 0
+        Test-Path -LiteralPath (Join-Path -Path $script:reportFolder -ChildPath 'findings/SPO-011.csv') | Should -BeTrue
+        [System.IO.File]::ReadAllText((Join-Path -Path $script:reportFolder -ChildPath 'Findings.md')) | Should -BeLike '# Findings: contoso*'
+    }
+
+    It 'records the rebuild as an invocation, and rebuilds the hashes' {
+        $runInfo = [System.IO.File]::ReadAllText((Join-Path -Path $script:reportFolder -ChildPath 'status/Run.json')) | ConvertFrom-Json
+        @($runInfo.Invocations).Count | Should -Be ($script:invocationsBefore + 1)
+        [System.IO.File]::ReadAllText((Join-Path -Path $script:reportFolder -ChildPath 'Hashes.csv')) | Should -Match 'Findings\.csv'
+    }
+
+    It 'refuses a -TenantName that does not match the run folder' {
+        $output = & "$PSScriptRoot/../Invoke-PurviewDiscovery.ps1" -ReportOnly -ResumeFolder $script:reportFolder -TenantName 'fabrikam' -CollectorRoot $script:emptyCollectorFolder *>&1 | Out-String
+        $LASTEXITCODE | Should -Be 2
+        $output | Should -Match 'belongs to tenant "contoso"'
+    }
+
+    It 'reads the tenant from the folder name when there is no status/Run.json' {
+        $folder = Join-Path -Path $TestDrive -ChildPath 'bare/contoso_20261201-0900'
+        New-Item -ItemType Directory -Path $folder -Force | Out-Null
+        Copy-Item -LiteralPath (Join-Path -Path $PSScriptRoot -ChildPath 'fixtures/contoso/raw') -Destination $folder -Recurse
+        $output = & "$PSScriptRoot/../Invoke-PurviewDiscovery.ps1" -ReportOnly -ResumeFolder $folder -CollectorRoot $script:emptyCollectorFolder *>&1 | Out-String
+        $LASTEXITCODE | Should -Be 0 -Because $output
+        [System.IO.File]::ReadAllText((Join-Path -Path $folder -ChildPath 'Findings.md')) | Should -BeLike '# Findings: contoso*'
+    }
+
+    It 'stops when the tenant cannot be read from the folder and no -TenantName is given' {
+        $folder = Join-Path -Path $TestDrive -ChildPath 'bare/some-folder'
+        New-Item -ItemType Directory -Path $folder -Force | Out-Null
+        $output = & "$PSScriptRoot/../Invoke-PurviewDiscovery.ps1" -ReportOnly -ResumeFolder $folder -CollectorRoot $script:emptyCollectorFolder *>&1 | Out-String
+        $LASTEXITCODE | Should -Be 2
+        $output | Should -Match 'Add -TenantName'
+    }
+}
+
 Describe 'Input validation' {
 
     It 'rejects a tenant name with invalid characters' {

@@ -113,6 +113,12 @@
         "servicePlanName": "RECORDS_MANAGEMENT",
         "provisioningStatus": "Success",
         "appliesTo": "User"
+      },
+      {
+        "servicePlanId": "7e57c0de-9100-4000-8000-000000000023",
+        "servicePlanName": "COMMUNICATIONS_DLP",
+        "provisioningStatus": "Success",
+        "appliesTo": "User"
       }
     ]
   },

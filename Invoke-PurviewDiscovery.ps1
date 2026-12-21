@@ -18,10 +18,12 @@
 
 .PARAMETER TenantName
     Tenant prefix before .onmicrosoft.com, for example contoso. Builds the SharePoint admin
-    URL https://<TenantName>-admin.sharepoint.com.
+    URL https://<TenantName>-admin.sharepoint.com. Optional with -ReportOnly, where it is
+    read from the run folder.
 
 .PARAMETER AdminUpn
-    UPN of the signing-in admin. Passed to every sign-in to skip the account picker.
+    UPN of the signing-in admin. Passed to every sign-in to skip the account picker. Not
+    used with -ReportOnly.
 
 .PARAMETER OutputRoot
     Parent folder for run folders. Default: <repo>\Output. The run folder is
@@ -48,8 +50,14 @@
     Fallback sign-in: adds -DisableWAM to Exchange and IPPS sign-ins and -UseSystemBrowser
     to SharePoint. The default is WAM.
 
+.PARAMETER ReportOnly
+    Sign in to nothing and run no collector. Rebuilds the join (raw\Joined), the findings
+    (Findings.md, Findings.csv, Findings.xlsx, findings\), and packaging from the raw data
+    already in -ResumeFolder. Use it after a rules change, or to rebuild a report offline.
+
 .PARAMETER InstallMissing
-    Install missing modules for the current user during preflight.
+    Install missing modules for the current user during preflight. This includes the
+    optional ImportExcel module that writes Findings.xlsx.
 
 .PARAMETER Zip
     Zip the run folder after packaging, to <run folder>.zip next to the folder.
@@ -69,31 +77,45 @@
 .EXAMPLE
     .\Invoke-PurviewDiscovery.ps1 -TenantName contoso -AdminUpn admin@contoso.com -Section Purview -ResumeFolder .\Output\contoso_20260101-0900 -BrowserAuth
 
+.EXAMPLE
+    .\Invoke-PurviewDiscovery.ps1 -ReportOnly -ResumeFolder .\Output\contoso_20260101-0900
+
 .NOTES
-    After the collectors, the findings engine and packaging rebuild Findings.md,
-    Findings.csv, Summary.md, Summary.csv, ManualSteps.md, RunManifest.json, and Hashes.csv
+    After the collectors, the join step (raw\Joined\Sites.csv), the findings engine
+    (Findings.md, Findings.csv, Findings.xlsx, findings\<RuleId>.csv), and packaging
+    (Summary.md, Summary.csv, ManualSteps.md, RunManifest.json, Hashes.csv) are rebuilt
     from every file in the run folder, so a -Section rerun into a -ResumeFolder updates them.
     Hashes.csv is written after the transcript stops, so it covers the final transcript.
 
     Exit codes: 0 every section, the findings, and packaging succeeded; 1 something did not
     succeed (see the summary); 2 preflight or input failed before any section ran.
 #>
-[CmdletBinding()]
+[CmdletBinding(DefaultParameterSetName = 'Collect')]
 param(
-    [Parameter(Mandatory = $true)]
-    [ValidatePattern('^[A-Za-z0-9][A-Za-z0-9-]*(\.onmicrosoft\.com)?$')]
+    [Parameter(Mandatory = $true, ParameterSetName = 'Collect')]
+    [Parameter(ParameterSetName = 'ReportOnly')]
+    # Empty is allowed only so that -ReportOnly can fill the name in from the run folder;
+    # Mandatory still refuses an empty value for a collection run.
+    [ValidatePattern('^$|^[A-Za-z0-9][A-Za-z0-9-]*(\.onmicrosoft\.com)?$')]
     [string]$TenantName,
 
-    [Parameter(Mandatory = $true)]
-    [ValidatePattern('^[^@\s"'']+@[^@\s"'']+\.[^@\s"'']+$')]
+    [Parameter(Mandatory = $true, ParameterSetName = 'Collect')]
+    [ValidatePattern('^$|^[^@\s"'']+@[^@\s"'']+\.[^@\s"'']+$')]
     [string]$AdminUpn,
 
+    [Parameter(ParameterSetName = 'Collect')]
     [string]$OutputRoot,
 
+    [Parameter(ParameterSetName = 'Collect')]
     [ValidateSet('Licensing', 'Purview', 'SharePoint', 'ContentExplorer', 'ActivityExplorer')]
     [string[]]$Section,
 
+    [Parameter(ParameterSetName = 'Collect')]
+    [Parameter(Mandatory = $true, ParameterSetName = 'ReportOnly')]
     [string]$ResumeFolder,
+
+    [Parameter(Mandatory = $true, ParameterSetName = 'ReportOnly')]
+    [switch]$ReportOnly,
 
     [switch]$IncludeOneDrive,
     [switch]$IncludeContentExplorer,
@@ -119,6 +141,8 @@ if ([string]::IsNullOrEmpty($PSCommandPath) -or ($null -eq $MyInvocation.MyComma
     Write-Warning ('       .\Invoke-PurviewDiscovery.ps1 -TenantName {0} -AdminUpn {1}' -f $TenantName, $AdminUpn)
     return
 }
+if (-not $TenantName) { $TenantName = '' }
+if (-not $AdminUpn) { $AdminUpn = '' }
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version 2.0
@@ -285,7 +309,10 @@ if (Test-Path -LiteralPath $versionFile -PathType Leaf) {
 }
 
 $allSections = @(Get-SectionName)
-if ($Section) {
+if ($ReportOnly) {
+    $selected = @()
+}
+elseif ($Section) {
     $selected = @($allSections | Where-Object { $Section -contains $_ })
 }
 else {
@@ -297,14 +324,50 @@ else {
 if (-not $CollectorRoot) { $CollectorRoot = Join-Path -Path $repoRoot -ChildPath 'collectors' }
 $CollectorRoot = Get-FullPath -Path $CollectorRoot
 
+if ($ReportOnly) {
+    # The tenant comes from the run folder: status\Run.json, else the folder name. A -TenantName
+    # that disagrees with Run.json stops the run, so two tenants' data are never mixed.
+    $resumeCheck = Get-FullPath -Path $ResumeFolder
+    $folderTenant = ''
+    $runInfoCheck = $null
+    if (Test-Path -LiteralPath $resumeCheck -PathType Container) { $runInfoCheck = Get-RunInfo -RunFolder $resumeCheck }
+    if ($null -ne $runInfoCheck) { $folderTenant = [string](Get-PropertyValue -InputObject $runInfoCheck -Name 'TenantName') }
+    if (-not $folderTenant) {
+        $leaf = Split-Path -Path $resumeCheck -Leaf
+        if ($leaf -match '^([A-Za-z0-9][A-Za-z0-9-]*)_[0-9]{8}-[0-9]{4}$') { $folderTenant = $Matches[1].ToLowerInvariant() }
+    }
+    if ($TenantName -and $folderTenant -and ($TenantName -ne $folderTenant)) {
+        Write-Warn -Message ('The resume folder belongs to tenant "{0}", not "{1}". Nothing was rebuilt.' -f $folderTenant, $TenantName)
+        exit 2
+    }
+    if (-not $TenantName) { $TenantName = $folderTenant }
+    if (-not $TenantName) {
+        Write-Warn -Message 'The tenant name could not be read from the resume folder (no status\Run.json, and the folder name is not <tenant>_<yyyyMMdd-HHmm>). Add -TenantName.'
+        exit 2
+    }
+    if ($null -ne $runInfoCheck) {
+        $previous = @(Get-PropertyValue -InputObject $runInfoCheck -Name 'Invocations' -Default @() | Where-Object { $null -ne $_ })
+        $operators = @($previous | ForEach-Object { [string](Get-PropertyValue -InputObject $_ -Name 'Operator') } | Where-Object { $_ })
+        if ($operators.Count -gt 0) { $AdminUpn = $operators[$operators.Count - 1] }
+    }
+}
+
 Write-Section -Title ('purview-copilot-discovery {0} (read-only)' -f $toolVersion)
-Write-Step -Message ('Tenant: {0}   Admin: {1}' -f $TenantName, $AdminUpn)
-Write-Step -Message ('Sections: {0}' -f ($selected -join ', '))
+if ($ReportOnly) {
+    Write-Step -Message ('Tenant: {0}   Report only: no sign-in, no collectors.' -f $TenantName)
+}
+else {
+    Write-Step -Message ('Tenant: {0}   Admin: {1}' -f $TenantName, $AdminUpn)
+    Write-Step -Message ('Sections: {0}' -f ($selected -join ', '))
+}
 
 # ---- Preflight (before any sign-in) ----------------------------------------------------
 
 $preflight = $null
-if ($SkipPreflight) {
+if ($ReportOnly) {
+    Write-Step -Message 'Preflight skipped: -ReportOnly signs in to nothing and loads no tenant module.' -Level Detail
+}
+elseif ($SkipPreflight) {
     Write-Warn -Message 'Preflight skipped (-SkipPreflight). This switch is for tests only.'
 }
 else {
@@ -356,7 +419,9 @@ catch {
 $exitCode = 1
 $readyToHash = $false
 $failed = @()
+$joinResult = 'Failed'
 $findingsResult = 'Failed'
+$workbookResult = 'Skipped'
 $packagingResult = 'Failed'
 try {
     Write-Step -Message ('Run folder: {0}' -f $runFolder)
@@ -393,13 +458,30 @@ try {
             -TimeoutMinutes $CollectorTimeoutMinutes
     }
 
+    # The join step combines SharePoint sites with Microsoft 365 group owners from Graph
+    # (raw\Joined\Sites.csv). It runs every time, so a rerun of either section updates it.
+    # A join that fails because the SharePoint data is missing is reported by that section.
+    try {
+        Import-Module -Name (Join-Path -Path $repoRoot -ChildPath 'lib/Join.psm1') -Force
+        $joinStatus = Export-JoinedData -RunFolder $runFolder
+        $joinResult = [string](Get-PropertyValue -InputObject $joinStatus -Name 'Result' -Default 'Failed')
+    }
+    catch {
+        $joinResult = 'Failed'
+        Write-Warn -Message ('The join step could not run: {0}' -f $_.Exception.Message)
+    }
+    $haveSites = Test-Path -LiteralPath (Join-Path -Path $runFolder -ChildPath 'raw/SharePoint/SPOSites.csv') -PathType Leaf
+    if ($joinResult -eq 'Success') { Write-Step -Message 'Wrote raw\Joined\Sites.csv.' -Level Ok }
+    elseif (-not $haveSites) { Write-Step -Message 'raw\Joined\Sites.csv was not built: there is no SharePoint site data yet.' -Level Detail }
+
     # Findings are rebuilt from every raw file in the run folder, so a -Section rerun into a
     # -ResumeFolder updates them. A failure here is reported and never loses the raw data.
     $findingsResult = 'Success'
+    $findingResults = @()
     try {
         Import-Module -Name (Join-Path -Path $repoRoot -ChildPath 'lib/Findings.psm1') -Force
         Write-Section -Title 'Findings'
-        $findingResults = @(Export-FindingReport -RunFolder $runFolder -TenantName $TenantName)
+        $findingResults = @(Export-FindingReport -RunFolder $runFolder -TenantName $TenantName -Version $toolVersion)
         foreach ($row in @(Get-FindingCountRow -Results $findingResults)) {
             Write-Step -Message ('{0,-14} {1,4}' -f $row.Name, $row.Count)
         }
@@ -407,17 +489,33 @@ try {
             Write-Warn -Message ('Rule {0} could not run: {1}' -f $item.Id, $item.Detail)
         }
         if (@($findingResults | Where-Object { $_.Status -eq 'Error' }).Count -gt 0) { $findingsResult = 'Partial' }
-        Write-Step -Message 'Wrote Findings.md and Findings.csv.' -Level Ok
+        Write-Step -Message 'Wrote Findings.md, Findings.csv, and findings\<RuleId>.csv.' -Level Ok
     }
     catch {
         $findingsResult = 'Failed'
         Write-Warn -Message ('Findings could not be built: {0}' -f $_.Exception.Message)
-        Write-Step -Message 'The raw data is unaffected. Fix the cause, then rerun one section with -Section and -ResumeFolder to rebuild the findings.' -Level Detail
+        Write-Step -Message 'The raw data is unaffected. Fix the cause, then rebuild with -ReportOnly -ResumeFolder <this folder>.' -Level Detail
+    }
+
+    # Findings.xlsx needs the ImportExcel module (no Excel, no COM). Without it the CSV
+    # reports above still stand, and the run warns once with the install command.
+    if ($findingsResult -ne 'Failed') {
+        try {
+            Import-Module -Name (Join-Path -Path $repoRoot -ChildPath 'lib/Workbook.psm1') -Force
+            $workbook = Export-FindingWorkbook -RunFolder $runFolder -Results $findingResults -TenantName $TenantName -Version $toolVersion
+            $workbookResult = $workbook.Result
+            if ($workbook.Result -eq 'Success') { Write-Step -Message 'Wrote Findings.xlsx.' -Level Ok }
+            else { Write-Warn -Message $workbook.Detail }
+        }
+        catch {
+            $workbookResult = 'Failed'
+            Write-Warn -Message ('Findings.xlsx could not be built: {0}. Findings.csv and Findings.md are complete.' -f $_.Exception.Message)
+        }
     }
 
     $modules = @()
     if ($null -ne $preflight) {
-        $modules = @($preflight.Modules | ForEach-Object { [pscustomobject][ordered]@{ Name = $_.Name; Version = $_.Version; Status = $_.Status } })
+        $modules = @(@($preflight.Modules) + @($preflight.Optional) | Where-Object { $null -ne $_ } | ForEach-Object { [pscustomobject][ordered]@{ Name = $_.Name; Version = $_.Version; Status = $_.Status } })
     }
     $invocation = [pscustomobject][ordered]@{
         StartUtc     = $invocationStartUtc
@@ -430,7 +528,10 @@ try {
         Parameters   = [pscustomobject]$parameters
         Modules      = [object[]]$modules
         Sections     = @($results | Select-Object -Property Section, Result, Error, DurationSeconds)
+        ReportOnly   = [bool]$ReportOnly
+        Join         = $joinResult
         Findings     = $findingsResult
+        Workbook     = $workbookResult
         Packaging    = $null
     }
     $runInfo.Invocations = @(@($runInfo.Invocations) + $invocation)
@@ -453,13 +554,17 @@ try {
         if ($row.Result -eq 'Success') { $level = 'Ok' }
         Write-Step -Message ('{0,-17} {1,-9} {2,7}s' -f $row.Section, $row.Result, $row.DurationSeconds) -Level $level
     }
+    Write-Step -Message ('{0,-17} {1}' -f 'Join', $joinResult)
     Write-Step -Message ('{0,-17} {1}' -f 'Findings', $findingsResult)
+    Write-Step -Message ('{0,-17} {1}' -f 'Findings.xlsx', $workbookResult)
     Write-Step -Message ('{0,-17} {1}' -f 'Packaging', $packagingResult)
     Write-Step -Message ('Run folder: {0}' -f $runFolder)
-    Write-Step -Message 'Open Summary.md first, then Findings.md and ManualSteps.md.' -Level Detail
+    Write-Step -Message 'Open Summary.md first, then Findings.xlsx (or Findings.md) and ManualSteps.md.' -Level Detail
     Write-Step -Message 'The run folder contains client data. Store it per the engagement retention rules and delete it at close-out.' -Level Detail
 
     $failed = @($results | Where-Object { $_.Result -ne 'Success' })
+    # A join that fails while the SharePoint data is present is a failure of its own.
+    if (($joinResult -eq 'Failed') -and $haveSites) { $failed += [pscustomobject]@{ Section = 'Join'; Result = 'Failed' } }
     $readyToHash = $true
 }
 finally {

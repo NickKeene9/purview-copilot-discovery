@@ -9,30 +9,44 @@ Findings are data. `lib\Findings.psm1` reads `rules\findings.json` and evaluates
   "id": "SPO-002",
   "title": "Tenant sharing allows Anyone links",
   "severity": "High",
+  "area": "SharePoint",
+  "effort": "Quick",
   "source": "SharePoint/SPOTenant.csv",
   "check": "SharingCapability -eq 'ExternalUserAndGuestSharing'",
   "evidence": [ "SharingCapability", "OneDriveSharingCapability" ],
-  "impact": "Files and folders can be shared with links that need no sign-in...",
-  "recommendation": "Lower tenant sharing to New and existing guests...: Set-SPOTenant -SharingCapability ExternalUserSharingOnly",
+  "found": "Tenant sharing is set to Anyone.",
+  "pass": "Tenant sharing does not allow Anyone links.",
+  "impact": "Anyone with the link can open the content without signing in, and there is no record of who did.",
+  "fix": "Lower tenant sharing to new and existing guests, or allow Anyone links only on named sites with short expiry.",
+  "command": "Set-SPOTenant -SharingCapability ExternalUserSharingOnly",
   "phase": "SharePoint oversharing cleanup: tenant sharing settings"
 }
 ```
 
+Rules are written for the client's IT lead, not for a Purview specialist: plain words, one idea per sentence. `tests\Findings.Tests.ps1` enforces the limits below.
+
 | Field | Required | Meaning |
 |---|---|---|
-| `id` | Yes | Unique, `<AREA>-<NNN>`: `LIC`, `AUD`, `LBL`, `DLP`, `SPO`, or a new area. Never reuse a retired ID. |
-| `title` | Yes | One line that states the problem, as it reads when the finding fires. |
+| `id` | Yes | Unique, `<AREA>-<NNN>`: `LIC`, `AUD`, `LBL`, `DLP`, `SPO`, `RET`, `IRM`, `ID`, or a new prefix. Never reuse a retired ID. |
+| `title` | Yes | The problem, as it reads when the finding fires. 8 words or fewer. |
 | `severity` | Yes | `High`, `Medium`, `Low`, or `Info`. |
-| `source` | Yes | `<Section>/<File>.csv`, relative to `raw\`. A `function` rule may list several. Paths outside `raw\`, or that are not `.csv`, are refused. |
+| `area` | Yes | `Licensing`, `Audit`, `Labels`, `DLP`, `SharePoint`, `Retention`, or `Identity`. Groups the workbook and the summary counts. |
+| `effort` | Yes | `Quick` (a setting, under an hour), `Moderate` (a change that needs review or testing), or `Project` (planning, owners, or a rollout). |
+| `source` | Yes | `<Section>/<File>.csv`, relative to `raw\`. `Joined/Sites.csv` is the join step's output. A `function` rule may list several. Paths outside `raw\`, or that are not `.csv`, are refused. |
 | `check` | One of `check` or `function` | A simple expression (grammar below). |
 | `function` | One of `check` or `function` | The name of a named check in `lib\Checks.ps1`, for logic an expression cannot express. |
 | `match` | No | `any` (default): fires when at least one row matches. `none`: fires when no row matches. With `none` and no `check`, the rule fires when the file has no rows. |
+| `item` | No | The column that names each evidence item (a URL, a UPN, a policy name). Default: the first evidence column, shown as `Column: value`, which suits one-row settings files. |
 | `evidence` | No | Columns to show for each matching row. Default: the columns the check reads. |
-| `optionalColumns` | No | Columns that may be missing from the file, for example a location column that only appears when some policy uses it. Any other column a check reads must exist, or the rule reports `Error` instead of silently not firing. |
+| `optionalColumns` | No | Columns that may be missing from the file, for example a location column that only appears when some policy uses it. Any other column a check reads must exist, or the rule reports Not checked instead of silently passing. |
 | `parameters` | No | An object passed to a `function` rule, for example `{ "maxPublishedLabels": 4 }`. |
-| `impact` | Yes | What goes wrong for the client if this is left as is. |
-| `recommendation` | Yes | What to do. It may name a change cmdlet as advice for the operator. The engine never runs it. |
-| `phase` | Yes | Where it fits in the engagement plan, for example `Taxonomy step 7`. |
+| `capability` | No | A capability in `rules\license-map.json`. When `raw\Licensing\Capabilities.csv` says the tenant has no plan for it, the rule reports Not licensed, with what the license would unlock, instead of running. |
+| `found` | Yes in practice | What the report says when the rule fires. Placeholders: `{count}` (evidence items), `{s}` (`s` unless one), `{ies}` (`y` for one, else `ies`), `{rows}` (rows checked), `{item}` and `{detail}` (the first evidence item), `{summary}` (a named check's summary), and `{Column}` (a cell of the first matching row). Write it so it reads right for 1 and for many: `{count} site{s} with no owner.` |
+| `pass` | Yes in practice | What the Passed sheet says when the rule ran and did not fire. |
+| `impact` | Yes | Why it matters to the client. One sentence, 25 words or fewer. |
+| `fix` | Yes | What to do, in words. One sentence, 25 words or fewer, with no cmdlet in it. |
+| `command` | No | A change cmdlet, shown as advice in Findings.xlsx and Findings.csv only. The engine never runs it, and Findings.md never shows it. |
+| `phase` | No | Where it fits in the engagement plan, for example `Taxonomy step 7`. Kept in Findings.csv. |
 
 ## Check grammar
 
@@ -57,11 +71,11 @@ Examples from `rules\findings.json`:
 
 ## Named checks
 
-Use a named check when a rule needs several files, a computed value, or a pattern list. Existing ones: `Test-PurviewSuiteSeatMismatch`, `Test-PublishedLabelCount`, `Test-DefaultSubLabel`, `Test-HighlyConfidentialIndividualAccess`, `Test-DlpIncidentReportContent`, `Test-SensitiveSiteExternalSharing`.
+Use a named check when a rule needs several files, a computed value, or a pattern list. Existing ones: `Test-PurviewSuiteSeatMismatch`, `Test-PublishedLabelCount`, `Test-DefaultSubLabel`, `Test-HighlyConfidentialIndividualAccess`, `Test-DlpIncidentReportContent`, `Test-SensitiveSiteExternalSharing`, `Test-CopilotDlpEnforcement`, `Test-DisabledRuleInEnabledPolicy`, `Test-DlpSitCoverage`, `Test-HighlyConfidentialOrgWideAccess`, `Test-LabelPolicyDefault`, `Test-RetentionLocationCoverage`.
 
 To add one, in `lib\Checks.ps1`:
 
-1. Write a `Test-<Name>` function with comment-based help. It takes `-Sources` (a hashtable from each source name to an object with `Rows` and `Columns`) and `-Parameters` (the rule's `parameters`, or null). Read rows with `Get-CheckSourceRow`, which throws if a required column is missing. Return `Get-CheckOutcome -Fired <bool> -Evidence <lines> -Detail <one line>`.
+1. Write a `Test-<Name>` function with comment-based help. It takes `-Sources` (a hashtable from each source name to an object with `Rows` and `Columns`) and `-Parameters` (the rule's `parameters`, or null). Read rows with `Get-CheckSourceRow`, which throws if a required column is missing. Return `Get-CheckOutcome -Fired <bool> -Evidence <items> -Detail <one line>`, where each item is `Get-EvidenceItem -Item <what> -Detail <why>`. Add `-Summary` and `-Count` when the rule's `found` text needs them.
 2. Add the name to `Get-CheckFunctionName`.
 3. Add a literal case to the switch in `Get-NamedCheckOutcome`. The engine calls checks only through that switch, so a rule cannot name any other command, and the read-only scan sees every call.
 
@@ -69,13 +83,14 @@ A named check reads the CSV rows it is given and nothing else. It must not call 
 
 ## Fixtures and tests
 
-Every rule must fire in at least one scenario and stay quiet in at least one. `tests\Findings.Tests.ps1` runs every rule against three fictional run folders:
+Every rule must fire in at least one scenario and stay quiet in at least one. `tests\Findings.Tests.ps1` runs every rule against four fictional run folders:
 
 | Scenario | Folder | Purpose |
 |---|---|---|
 | `contoso` | `tests\fixtures\contoso\raw\` | The collector fixtures, with many findings |
 | `remediated` | `tests\fixtures\findings\remediated\raw\` | A cleaned-up tenant: almost nothing fires |
 | `unconfigured` | `tests\fixtures\findings\unconfigured\raw\` | A tenant with no Purview configuration |
+| `variant` | `tests\fixtures\findings\variant\raw\` | The remediated tenant with two regressions: a Highly Confidential label encrypted to the whole organization (LBL-008), and Copilot covered only by a Microsoft default policy (DLP-008) |
 
 Fixture data uses the fictional tenant `contoso` and fictional names only. Never copy rows from a real run folder, even with names changed: GUIDs, counts, and site URLs from a real tenant are client data.
 
@@ -85,7 +100,7 @@ Steps for a new rule:
 2. Make it fire in one scenario and stay quiet in another. Edit the fixture CSVs, or add rows. Keep the column set of each file as the collector writes it.
    - If you change a file under `tests\fixtures\contoso\raw\`, the collector golden tests compare against it too. Change the collector fake data (`tests\fixtures\graph`, `exchange`, or `sharepoint`) so the collector still produces the same file, or put the change in `remediated` or `unconfigured` instead.
 3. Add the rule ID to the scenario lists in `$script:ExpectedFired` in `tests\Findings.Tests.ps1`.
-4. For a named check, add unit tests next to the existing ones in the same file: a case that fires, one that does not, and one with a missing column (which must report `Error`).
+4. For a named check, add unit tests next to the existing ones in the same file: a case that fires, one that does not, and one with a missing column (which must report Not checked).
 5. Regenerate the expected contoso reports, then read the diff line by line before you commit:
 
    ```powershell
@@ -96,13 +111,13 @@ Steps for a new rule:
    New-Item -ItemType Directory -Path $run | Out-Null
    Copy-Item -LiteralPath .\tests\fixtures\contoso\raw -Destination $run -Recurse
    $results = Export-FindingReport -RunFolder $run -TenantName contoso
-   $markdown = ConvertTo-FindingMarkdown -Results $results -TenantName contoso -TemplatePath .\templates\Findings.md.template -GeneratedUtc '2026-12-01T00:00:00Z'
+   $markdown = ConvertTo-FindingMarkdown -Results $results -TenantName contoso -TemplatePath .\templates\Findings.md.template -GeneratedUtc '2026-12-01T00:00:00Z' -Version '0.0.0-test'
    $expected = (Resolve-Path -LiteralPath .\tests\fixtures\findings\expected\contoso).Path
    [System.IO.File]::WriteAllText((Join-Path -Path $expected -ChildPath 'Findings.md'), $markdown.TrimEnd() + "`n")
    Copy-Item -LiteralPath (Join-Path -Path $run -ChildPath 'Findings.csv') -Destination $expected -Force
    ```
 
-6. If the rule fires for contoso, the packaging golden files change too, because `Summary.md` counts findings by severity. Regenerate them, and update the total in the `Get-FindingSeverityCount` test in `tests\Package.Tests.ps1`:
+6. If the rule fires for contoso, the packaging golden files change too, because `Summary.md` counts findings by severity. Regenerate them, and update the totals in the `Get-FindingSeverityCount` test in `tests\Package.Tests.ps1` and the fired count in the `-ReportOnly` test in `tests\Orchestrator.Tests.ps1`:
 
    ```powershell
    Import-Module .\lib\Common.psm1 -Force
@@ -134,3 +149,11 @@ For a `function` rule, change its `parameters` value in `rules\findings.json`. F
 ## Retiring a rule
 
 Remove it from `rules\findings.json`, remove its ID from `$script:ExpectedFired`, regenerate the golden files as above, and note it in `CHANGELOG.md`. Do not reuse its ID.
+
+## Rebuilding a report after a rules change
+
+A rules change does not need a new collection. Rebuild the join, the findings, Findings.xlsx, and packaging from the raw data already in a run folder, with no sign-in:
+
+```powershell
+.\Invoke-PurviewDiscovery.ps1 -ReportOnly -ResumeFolder .\Output\contoso_20261201-0900
+```

@@ -1,0 +1,477 @@
+{
+  "_comment": [
+    "The columns of every CSV file the collectors and the join step write, in order. This is the one place they are defined.",
+    "Key: <Section>/<File>.csv under the run folder's raw folder. A file with no rows is written with this header, so a header-only file means the read succeeded and found nothing, and a missing file means the read did not run or failed (see status\\<Section>.json).",
+    "extraColumns: some files add columns found on the objects themselves, after the fixed ones. Rules that read such a column list it in optionalColumns.",
+    "tests/Columns.Tests.ps1 checks that every collector output and fixture matches this file."
+  ],
+  "files": {
+    "Licensing/TenantInfo.csv": {
+      "columns": [
+        "TenantId",
+        "DisplayName",
+        "DefaultDomain",
+        "InitialDomain",
+        "VerifiedDomains"
+      ]
+    },
+    "Licensing/Licenses.csv": {
+      "columns": [
+        "SkuPartNumber",
+        "SkuId",
+        "CapabilityStatus",
+        "ConsumedUnits",
+        "PrepaidEnabled",
+        "PrepaidSuspended",
+        "PrepaidWarning",
+        "PrepaidLockedOut",
+        "AppliesTo",
+        "ServicePlanCount",
+        "IsCopilotSku",
+        "HasCopilotPlan",
+        "HasPurviewSuitePlan",
+        "HasEntraP1Plan",
+        "HasEntraP2Plan"
+      ]
+    },
+    "Licensing/ServicePlans.csv": {
+      "columns": [
+        "SkuPartNumber",
+        "SkuId",
+        "ServicePlanName",
+        "ServicePlanId",
+        "ProvisioningStatus",
+        "AppliesTo",
+        "IsCopilotPlan",
+        "IsPurviewSuitePlan"
+      ]
+    },
+    "Licensing/Capabilities.csv": {
+      "columns": [
+        "Capability",
+        "Available",
+        "UnlockingPlansFound",
+        "Skus",
+        "LicensedUserCount",
+        "PlansInMap",
+        "Verified",
+        "Description"
+      ]
+    },
+    "Licensing/EntraP1.csv": {
+      "columns": [
+        "Plan",
+        "Present",
+        "Skus",
+        "EnabledSeats",
+        "ConsumedSeats"
+      ]
+    },
+    "Licensing/LicenseGroups.csv": {
+      "columns": [
+        "GroupId",
+        "DisplayName",
+        "Mail",
+        "SecurityEnabled",
+        "GroupTypes",
+        "MembershipRule",
+        "Error"
+      ]
+    },
+    "Licensing/PurviewSuiteUsers.csv": {
+      "columns": [
+        "UserPrincipalName",
+        "DisplayName",
+        "UserId",
+        "AccountEnabled",
+        "UserType",
+        "MatchedSkus",
+        "MatchedPlans",
+        "AssignmentSource",
+        "AssignedDirect",
+        "AssignedByGroups",
+        "AssignmentStates"
+      ]
+    },
+    "Licensing/CopilotUsers.csv": {
+      "columns": [
+        "UserPrincipalName",
+        "DisplayName",
+        "UserId",
+        "AccountEnabled",
+        "UserType",
+        "MatchedSkus",
+        "MatchedPlans",
+        "AssignmentSource",
+        "AssignedDirect",
+        "AssignedByGroups",
+        "AssignmentStates",
+        "HasPurviewSuite"
+      ]
+    },
+    "Licensing/GroupOwners.csv": {
+      "columns": [
+        "GroupId",
+        "DisplayName",
+        "Visibility",
+        "OwnerCount",
+        "OwnerUPNs",
+        "MemberCount",
+        "GuestMemberCount",
+        "CreatedDateTime",
+        "Error"
+      ]
+    },
+    "Licensing/Guests.csv": {
+      "columns": [
+        "UserPrincipalName",
+        "DisplayName",
+        "Mail",
+        "AccountEnabled",
+        "CreatedDateTime",
+        "HasLicense",
+        "AssignedSkus"
+      ]
+    },
+    "Purview/Labels.csv": {
+      "columns": [
+        "Path",
+        "DisplayName",
+        "Name",
+        "Guid",
+        "ImmutableId",
+        "ParentId",
+        "ParentPath",
+        "Priority",
+        "ContentType",
+        "Disabled",
+        "IsParent",
+        "IsSubLabel",
+        "HasEncryption",
+        "EncryptionType",
+        "RemovesProtection",
+        "RightsDefinitions",
+        "RightsIdentities",
+        "OfflineAccessDays",
+        "ContentExpiration",
+        "TemplateId",
+        "HeaderText",
+        "FooterText",
+        "WatermarkText",
+        "HasLegacyOwnerEntry",
+        "LabelActionTypes",
+        "Reference"
+      ]
+    },
+    "Purview/LabelPolicies.csv": {
+      "columns": [
+        "Name",
+        "Guid",
+        "Mode",
+        "Enabled",
+        "Priority",
+        "LabelCount",
+        "Labels",
+        "ExchangeLocation",
+        "ExchangeLocationException",
+        "ModernGroupLocation",
+        "ModernGroupLocationException"
+      ]
+    },
+    "Purview/LabelPolicySettings.csv": {
+      "columns": [
+        "Policy",
+        "Key",
+        "Value",
+        "ResolvedLabel",
+        "Present",
+        "IsHighlighted"
+      ]
+    },
+    "Purview/DlpPolicies.csv": {
+      "columns": [
+        "Name",
+        "Guid",
+        "Mode",
+        "Enabled",
+        "Workload",
+        "Priority",
+        "AppliesToCopilot",
+        "CreatedBy",
+        "WhenCreated",
+        "LastModifiedBy",
+        "Locations"
+      ],
+      "extraColumns": "Location properties found on the policies (for example ExchangeLocation, SharePointLocation, TeamsLocation), appended after these in a fixed order."
+    },
+    "Purview/DlpRules.csv": {
+      "columns": [
+        "ParentPolicyName",
+        "Name",
+        "Guid",
+        "Disabled",
+        "Priority",
+        "SensitiveInformationTypes",
+        "SensitiveTypeCount",
+        "UsesAdvancedRule",
+        "AccessScope",
+        "BlockAccess",
+        "BlockAccessScope",
+        "RestrictAccess",
+        "NotifyUser",
+        "NotifyPolicyTipCustomText",
+        "GenerateIncidentReport",
+        "IncidentReportContent",
+        "ReportSeverityLevel",
+        "GenerateAlert",
+        "NotifyAllowOverride",
+        "OverridesAllowed"
+      ]
+    },
+    "Purview/DlpRules_LabelCheck.csv": {
+      "columns": [
+        "ParentPolicyName",
+        "Rule",
+        "ReferencesLabels",
+        "ReferencedLabelCount",
+        "ReferencedLabels"
+      ]
+    },
+    "Purview/AutoLabelPolicies.csv": {
+      "columns": [
+        "Name",
+        "Guid",
+        "Mode",
+        "Enabled",
+        "Workload",
+        "Priority",
+        "LabelApplied"
+      ],
+      "extraColumns": "Location properties found on the policies (for example ExchangeLocation, SharePointLocation, TeamsLocation), appended after these in a fixed order."
+    },
+    "Purview/AutoLabelRules.csv": {
+      "columns": [
+        "ParentPolicyName",
+        "Name",
+        "Guid",
+        "Disabled",
+        "Priority",
+        "Workload",
+        "SensitiveInformationTypes",
+        "SensitiveTypeCount",
+        "UsesAdvancedRule",
+        "OtherConditions"
+      ]
+    },
+    "Purview/CustomSITs.csv": {
+      "columns": [
+        "Name",
+        "Id",
+        "Publisher",
+        "Type",
+        "RecommendedConfidence",
+        "RulePackId",
+        "Description"
+      ]
+    },
+    "Purview/RetentionPolicies.csv": {
+      "columns": [
+        "Name",
+        "Guid",
+        "Enabled",
+        "Mode",
+        "Workload",
+        "DistributionStatus"
+      ],
+      "extraColumns": "Location properties found on the policies (for example ExchangeLocation, SharePointLocation, TeamsLocation), appended after these in a fixed order."
+    },
+    "Purview/RetentionRules.csv": {
+      "columns": [
+        "Policy",
+        "Name",
+        "Guid",
+        "Mode",
+        "Disabled",
+        "Workload",
+        "RetentionDuration",
+        "RetentionDurationDisplayHint",
+        "RetentionComplianceAction",
+        "ExpirationDateOption",
+        "ApplyComplianceTag",
+        "PublishComplianceTag"
+      ]
+    },
+    "Purview/AuditConfig.csv": {
+      "columns": [
+        "UnifiedAuditLogIngestionEnabled",
+        "AdminAuditLogEnabled",
+        "Source"
+      ]
+    },
+    "Purview/IRMConfig.csv": {
+      "columns": [
+        "AzureRMSLicensingEnabled",
+        "SimplifiedClientAccessEnabled",
+        "DecryptAttachmentsForEncryptOnly",
+        "InternalLicensingEnabled"
+      ]
+    },
+    "Purview/PolicyConfig.csv": {
+      "columns": [
+        "EnableLabelCoauth",
+        "EnableSpoAipMigration",
+        "MissingProperties"
+      ]
+    },
+    "Purview/MailEnabledSecurityGroups.csv": {
+      "columns": [
+        "Name",
+        "DisplayName",
+        "PrimarySmtpAddress",
+        "ExternalDirectoryObjectId",
+        "HiddenFromAddressListsEnabled",
+        "MemberJoinRestriction",
+        "ManagedBy",
+        "MemberCount",
+        "MemberCountError"
+      ]
+    },
+    "SharePoint/SPOTenant.csv": {
+      "columns": [
+        "SharingCapability",
+        "OneDriveSharingCapability",
+        "DefaultSharingLinkType",
+        "DefaultLinkPermission",
+        "RequireAnonymousLinksExpireInDays",
+        "FileAnonymousLinkType",
+        "FolderAnonymousLinkType",
+        "ExternalUserExpirationRequired",
+        "ExternalUserExpireInDays",
+        "PreventExternalUsersFromResharing",
+        "ShowEveryoneClaim",
+        "ShowEveryoneExceptExternalUsersClaim",
+        "ShowAllUsersClaim",
+        "ConditionalAccessPolicy",
+        "EnableAIPIntegration",
+        "EnableSensitivityLabelforPDF",
+        "SharingDomainRestrictionMode",
+        "SharingAllowedDomainList",
+        "SharingBlockedDomainList",
+        "EmailAttestationRequired",
+        "EmailAttestationReAuthDays",
+        "MissingProperties"
+      ]
+    },
+    "SharePoint/SPOSites.csv": {
+      "columns": [
+        "Url",
+        "Title",
+        "Template",
+        "IsPersonalSite",
+        "Owner",
+        "IsOwnerless",
+        "IsTeamsConnected",
+        "IsTeamsChannelConnected",
+        "GroupId",
+        "SharingCapability",
+        "AllowsExternalSharing",
+        "SensitivityLabel",
+        "SensitivityLabelPath",
+        "HasSensitivityLabel",
+        "StorageUsageCurrent",
+        "LastContentModifiedDate",
+        "DaysSinceContentModified",
+        "IsStale",
+        "LockState",
+        "ConditionalAccessPolicy",
+        "RestrictContentOrgWideSearch",
+        "RestrictedAccessControl",
+        "RestrictedAccessControlGroups"
+      ]
+    },
+    "SharePoint/SPOSites_Summary.csv": {
+      "columns": [
+        "Category",
+        "Name",
+        "Count"
+      ]
+    },
+    "ContentExplorer/LabelItemCounts.csv": {
+      "columns": [
+        "Label",
+        "LabelGuid",
+        "TagName",
+        "Workload",
+        "Count",
+        "IsAmbiguousName",
+        "IsExternalLabel",
+        "IsDirectEncryption",
+        "Result",
+        "Error"
+      ]
+    },
+    "ActivityExplorer/LabelActivity.csv": {
+      "columns": [
+        "Timestamp",
+        "Activity",
+        "User",
+        "Workload",
+        "Label",
+        "LabelGuid",
+        "OldLabel",
+        "OldLabelGuid",
+        "IsExternalLabel",
+        "IsDirectEncryption"
+      ]
+    },
+    "ActivityExplorer/LabelActivity_Summary.csv": {
+      "columns": [
+        "Label",
+        "OldLabel",
+        "Activity",
+        "Workload",
+        "Count",
+        "Users",
+        "FirstUtc",
+        "LastUtc"
+      ]
+    },
+    "Joined/Sites.csv": {
+      "columns": [
+        "Url",
+        "Title",
+        "Template",
+        "IsPersonalSite",
+        "Owner",
+        "IsOwnerless",
+        "IsTeamsConnected",
+        "IsTeamsChannelConnected",
+        "GroupId",
+        "SharingCapability",
+        "AllowsExternalSharing",
+        "SensitivityLabel",
+        "SensitivityLabelPath",
+        "HasSensitivityLabel",
+        "StorageUsageCurrent",
+        "LastContentModifiedDate",
+        "DaysSinceContentModified",
+        "IsStale",
+        "LockState",
+        "ConditionalAccessPolicy",
+        "RestrictContentOrgWideSearch",
+        "RestrictedAccessControl",
+        "RestrictedAccessControlGroups",
+        "IsGroupSite",
+        "GroupFound",
+        "GroupVisibility",
+        "GroupOwnerCount",
+        "GroupOwnerUPNs",
+        "GroupMemberCount",
+        "GroupGuestCount",
+        "IsSystemSite",
+        "EffectiveOwner",
+        "NoEffectiveOwner"
+      ]
+    }
+  }
+}

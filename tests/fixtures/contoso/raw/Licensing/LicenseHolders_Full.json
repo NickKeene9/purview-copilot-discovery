@@ -327,7 +327,9 @@
         "skuId": "7e57c0de-5c00-4000-8000-000000000002",
         "state": "Active"
       }
-    ]
+    ],
+    "mail": "adele.vance@fabrikam.com",
+    "createdDateTime": "2025-11-03T09:15:00Z"
   },
   {
     "id": "7e57c0de-0500-4000-8000-000000000004",

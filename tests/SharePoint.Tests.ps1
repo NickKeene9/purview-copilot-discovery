@@ -182,7 +182,7 @@ Describe 'Site rows' {
     }
 
     It 'flags ownerless sites, external sharing, and personal sites from the fixture' {
-        @($script:SiteRows | Where-Object { $_.IsOwnerless } | ForEach-Object { $_.Title }) | Should -Be @('Archive 2019')
+        @($script:SiteRows | Where-Object { $_.IsOwnerless } | ForEach-Object { $_.Title }) | Should -Be @('Search Center', 'Archive 2019')
         @($script:SiteRows | Where-Object { -not $_.AllowsExternalSharing } | ForEach-Object { $_.Title }) | Should -Be @('Executive Leadership', 'Project Falcon')
         @($script:SiteRows | Where-Object { $_.IsPersonalSite }).Count | Should -Be 2
     }
@@ -228,17 +228,17 @@ Describe 'Site summary' {
     }
 
     It 'counts the totals CLAUDE.md asks for' {
-        Get-SummaryCount -Category 'Total' -Name 'Sites' | Should -Be 10
-        Get-SummaryCount -Category 'Total' -Name 'Sites with no sensitivity label' | Should -Be 6
-        Get-SummaryCount -Category 'Total' -Name 'Ownerless sites' | Should -Be 1
-        Get-SummaryCount -Category 'Total' -Name 'Sites with no content change in 180 or more days' | Should -Be 2
+        Get-SummaryCount -Category 'Total' -Name 'Sites' | Should -Be 11
+        Get-SummaryCount -Category 'Total' -Name 'Sites with no sensitivity label' | Should -Be 7
+        Get-SummaryCount -Category 'Total' -Name 'Ownerless sites' | Should -Be 2
+        Get-SummaryCount -Category 'Total' -Name 'Sites with no content change in 180 or more days' | Should -Be 3
     }
 
     It 'counts by template and by sharing capability, and the counts add up' {
         Get-SummaryCount -Category 'Template' -Name 'GROUP#0' | Should -Be 4
         Get-SummaryCount -Category 'SharingCapability' -Name 'Disabled' | Should -Be 2
-        (@($script:Summary | Where-Object { $_.Category -eq 'Template' }) | Measure-Object -Property Count -Sum).Sum | Should -Be 10
-        (@($script:Summary | Where-Object { $_.Category -eq 'SharingCapability' }) | Measure-Object -Property Count -Sum).Sum | Should -Be 10
+        (@($script:Summary | Where-Object { $_.Category -eq 'Template' }) | Measure-Object -Property Count -Sum).Sum | Should -Be 11
+        (@($script:Summary | Where-Object { $_.Category -eq 'SharingCapability' }) | Measure-Object -Property Count -Sum).Sum | Should -Be 11
     }
 
     It 'writes zero totals and no groups for no sites' {

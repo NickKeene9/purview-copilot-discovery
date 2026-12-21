@@ -154,6 +154,59 @@ Describe 'SKU index' {
     }
 }
 
+Describe 'Capabilities, group owners, and guests' {
+    It 'marks a capability available only when a SKU with enabled seats carries one of its plans' {
+        $map = @(
+            [pscustomobject]@{ Name = 'CopilotDlp'; Description = 'Copilot DLP.'; Plans = @('MIP_S_CLP2'); Verified = $false; Source = '' }
+            [pscustomobject]@{ Name = 'AuditPremium'; Description = 'Audit (Premium).'; Plans = @('M365_ADVANCED_AUDITING'); Verified = $false; Source = '' }
+            [pscustomobject]@{ Name = 'PowerBi'; Description = 'Suspended only.'; Plans = @('BI_AZURE_P0'); Verified = $true; Source = 'test' }
+        )
+        $rows = @(ConvertTo-CapabilityRow -Index $script:Index -Map $map)
+        $rows.Count | Should -Be 3
+        $rows[0].Capability | Should -Be 'CopilotDlp'
+        $rows[0].Available | Should -BeTrue
+        $rows[0].UnlockingPlansFound | Should -Be 'MIP_S_CLP2'
+        $rows[0].Skus | Should -Be 'INFORMATION_PROTECTION_COMPLIANCE'
+        $rows[0].LicensedUserCount | Should -Be 3
+        $rows[1].Available | Should -BeFalse
+        $rows[1].LicensedUserCount | Should -Be 0
+        # POWER_BI_STANDARD has suspended seats only.
+        $rows[2].Available | Should -BeFalse
+    }
+
+    It 'reads the Purview Suite plans from the license map, so a different plan name changes the index' {
+        $index = Get-SkuIndex -Skus $script:Skus -SuitePlanName @('INFO_GOVERNANCE')
+        @($index.PurviewPlanIds) | Should -Be @('7e57c0de-9100-4000-8000-000000000021')
+        @($script:Index.SuitePlanNames) | Should -Be @(Get-LicenseCapabilityPlan -Capability 'CopilotDlp')
+        (Get-DynamicGroupRuleText -Index $index) -join "`n" | Should -BeLike '*INFO_GOVERNANCE service plan ID in this tenant: 7e57c0de-9100-4000-8000-000000000021*'
+    }
+
+    It 'counts owners, members, and guests for a group, and leaves counts blank when they could not be read' {
+        $group = [pscustomobject]@{ id = '7e57c0de-6a00-4000-8000-0000000000aa'; displayName = 'Sales'; visibility = 'Public'; createdDateTime = '2026-01-02T03:04:05Z' }
+        $owners = @([pscustomobject]@{ id = '1'; userPrincipalName = 'megan.bowen@contoso.com' }, [pscustomobject]@{ id = '2'; userPrincipalName = $null })
+        $members = @([pscustomobject]@{ id = '3'; userType = 'Member' }, [pscustomobject]@{ id = '4'; userType = 'Guest' }, [pscustomobject]@{ id = '5' })
+        $row = ConvertTo-GroupOwnerRow -Group $group -Owners $owners -Members $members
+        $row.OwnerCount | Should -Be 2
+        $row.OwnerUPNs | Should -Be 'megan.bowen@contoso.com'
+        $row.MemberCount | Should -Be 3
+        $row.GuestMemberCount | Should -Be 1
+        $row.Visibility | Should -Be 'Public'
+        $blank = ConvertTo-GroupOwnerRow -Group $group -Owners $null -Members @() -ErrorText 'owners: denied'
+        $blank.OwnerCount | Should -BeNullOrEmpty
+        $blank.MemberCount | Should -Be 0
+        $blank.Error | Should -Be 'owners: denied'
+    }
+
+    It 'lists guests with whether they hold a license, and never asks for sign-in activity' {
+        $rows = @(ConvertTo-GuestRow -Users @($script:Users | Where-Object { $_.userType -eq 'Guest' }) -Index $script:Index)
+        $rows.Count | Should -Be 2
+        ($rows | Where-Object { $_.HasLicense }).AssignedSkus | Should -Be 'Microsoft_365_Copilot'
+        Get-GuestQueryUri | Should -Not -BeLike '*signInActivity*'
+        [uri]::UnescapeDataString((Get-GuestQueryUri)) | Should -BeLike "*userType eq 'Guest'*"
+        [uri]::UnescapeDataString((Get-UnifiedGroupQueryUri)) | Should -BeLike "*groupTypes/any(c:c eq 'Unified')*"
+    }
+}
+
 Describe 'Licenses, service plans, Entra ID, and tenant rows' {
     It 'writes one license row per SKU with prepaid units' {
         $rows = @(ConvertTo-LicenseRow -Index $script:Index)
@@ -167,7 +220,7 @@ Describe 'Licenses, service plans, Entra ID, and tenant rows' {
 
     It 'writes one service plan row per plan in every SKU' {
         $rows = @(ConvertTo-ServicePlanRow -Index $script:Index)
-        $rows.Count | Should -Be 11
+        $rows.Count | Should -Be 12
         ($rows | Where-Object { $_.ServicePlanName -eq 'MIP_S_CLP2' }).IsPurviewSuitePlan | Should -BeTrue
     }
 
@@ -306,12 +359,12 @@ Describe 'Licensing collector against the fake Graph module' {
     It 'finishes with Success and one successful entry per data point' {
         $script:Run.Status.Result | Should -Be 'Success'
         @($script:Run.Status.DataPoints | Where-Object { $_.Result -ne 'Success' }).Count | Should -Be 0
-        @($script:Run.Status.DataPoints).Count | Should -Be 11
+        @($script:Run.Status.DataPoints).Count | Should -Be 14
     }
 
     It 'writes exactly the committed contoso fixture files' {
         @(Get-ChildItem -LiteralPath $script:Run.Raw -File | Sort-Object -Property Name | ForEach-Object { $_.Name }) | Should -Be $script:ExpectedFiles
-        foreach ($name in @('Licenses.csv', 'ServicePlans.csv', 'CopilotUsers.csv', 'PurviewSuiteUsers.csv', 'EntraP1.csv', 'DynamicGroupRule.txt', 'TenantInfo.csv')) {
+        foreach ($name in @('Licenses.csv', 'ServicePlans.csv', 'CopilotUsers.csv', 'PurviewSuiteUsers.csv', 'EntraP1.csv', 'DynamicGroupRule.txt', 'TenantInfo.csv', 'Capabilities.csv', 'GroupOwners.csv', 'Guests.csv')) {
             $script:ExpectedFiles | Should -Contain $name
         }
     }
@@ -319,7 +372,8 @@ Describe 'Licensing collector against the fake Graph module' {
     It 'matches the committed fixture <File>' -TestCases @(
         @{ File = 'CopilotUsers.csv' }, @{ File = 'DynamicGroupRule.txt' }, @{ File = 'EntraP1.csv' }, @{ File = 'LicenseGroups.csv' },
         @{ File = 'LicenseHolders_Full.json' }, @{ File = 'Licenses.csv' }, @{ File = 'Organization_Full.json' }, @{ File = 'PurviewSuiteUsers.csv' },
-        @{ File = 'ServicePlans.csv' }, @{ File = 'SubscribedSkus_Full.json' }, @{ File = 'TenantInfo.csv' }
+        @{ File = 'ServicePlans.csv' }, @{ File = 'SubscribedSkus_Full.json' }, @{ File = 'TenantInfo.csv' }, @{ File = 'Capabilities.csv' },
+        @{ File = 'GroupOwners.csv' }, @{ File = 'Guests.csv' }
     ) {
         param($File)
         $actual = Get-NormalizedText -Path (Join-Path -Path $script:Run.Raw -ChildPath $File)
@@ -400,6 +454,26 @@ Describe 'Licensing collector failures' {
         $run = Get-LicensingRunResult -Name 'other-account' -Account 'someone@contoso.com'
         $run.Output | Should -BeLike '*Signed in to Graph as someone@contoso.com, not admin@contoso.com*'
         $run.Status.Result | Should -Be 'Success'
+    }
+
+    It 'keeps a group row with the error when its owners cannot be read' {
+        $run = Get-LicensingRunResult -Name 'owners-fail' -Fail 'groupowners:7e57c0de-6a00-4000-8000-000000000003'
+        Get-DataPointResult -Status $run.Status -Name 'Group owners' | Should -Be 'Success'
+        $rows = @(Import-Csv -LiteralPath (Join-Path -Path $run.Raw -ChildPath 'GroupOwners.csv'))
+        $rows.Count | Should -Be 4
+        $falcon = $rows | Where-Object { $_.GroupId -eq '7e57c0de-6a00-4000-8000-000000000003' }
+        $falcon.OwnerCount | Should -BeNullOrEmpty
+        $falcon.Error | Should -BeLike 'owners: Fake owners failure*'
+        $falcon.MemberCount | Should -Be '3'
+    }
+
+    It 'marks only Group owners and Guests Failed when those reads fail' {
+        $run = Get-LicensingRunResult -Name 'groups-guests-fail' -Fail 'unifiedGroups,guests'
+        $run.Status.Result | Should -Be 'Partial'
+        Get-DataPointResult -Status $run.Status -Name 'Group owners' | Should -Be 'Failed'
+        Get-DataPointResult -Status $run.Status -Name 'Guests' | Should -Be 'Failed'
+        Get-DataPointResult -Status $run.Status -Name 'Copilot users' | Should -Be 'Success'
+        Test-Path -LiteralPath (Join-Path -Path $run.Raw -ChildPath 'GroupOwners.csv') | Should -BeFalse
     }
 
     It 'accepts -BrowserAuth and says Graph sign-in is unchanged' {

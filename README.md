@@ -22,14 +22,16 @@ One command collects what is needed to plan a Purview sensitivity label simplifi
 
 After the collectors it writes:
 
-- `Findings.md` and `Findings.csv`: 31 rules (licensing, audit, labels, DLP, SharePoint), each with evidence from the data, impact, recommendation, and engagement phase.
+- `Findings.xlsx`: the remediation tracker. 47 rules (licensing, audit, labels, DLP, SharePoint, retention, identity) in plain language: what we found, why it matters, the fix, effort, and columns for owner, status, and notes, plus every evidence item, the checks that passed, and the checks that did not run. Needs the optional ImportExcel module (no Excel, no COM).
+- `Findings.md`: a short read of the same results. `Findings.csv` and `findings\<RuleId>.csv`: every field and every evidence item as CSV.
+- Checks for a feature the tenant is not licensed for report **Not licensed**, with the license that would unlock it, never a failure.
 - `Summary.md` and `Summary.csv`: section results, key counts, finding counts, and the rerun command for anything that did not succeed.
 - `ManualSteps.md`: the portal-only items, and where to save each export.
 - `RunManifest.json` and `Hashes.csv`: tool and module versions, parameters, and the SHA-256 of every file, so the folder can serve as timestamped evidence.
 
 ## What it never does
 
-- **It never changes tenant state.** Tenant cmdlets are limited to the verbs `Get`, `Export`, `Connect`, `Disconnect`, and `Test`, and every Graph request is a `GET`. The operator usually signs in as a Global Administrator, so the code enforces this itself: `tests\ReadOnly.Tests.ps1` parses every script in the repo and fails on any other tenant verb, any non-GET Graph request, `Invoke-Expression`, or `-Device` on `Connect-IPPSSession`. Recommendations in the findings may name a change cmdlet as advice. The tool never runs one.
+- **It never changes tenant state.** Tenant cmdlets are limited to the verbs `Get`, `Export`, `Connect`, `Disconnect`, and `Test`, and every Graph request is a `GET`. The operator usually signs in as a Global Administrator, so the code enforces this itself: `tests\ReadOnly.Tests.ps1` parses every script in the repo and fails on any other tenant verb, any non-GET Graph request, `Invoke-Expression`, or `-Device` on `Connect-IPPSSession`. The findings may show a change cmdlet as advice (the Command column). The tool never runs one.
 - **It never sends data anywhere.** Output is written only to a folder on the machine that runs it. There is no telemetry and no upload.
 - **It never leaves a tenant-wide consent grant**, as long as you leave "Consent on behalf of your organization" unchecked in the Graph prompt (see [Roles](docs/Roles.md)). The Graph token stays in the collector process and is not cached.
 
@@ -40,6 +42,7 @@ After the collectors it writes:
   - `ExchangeOnlineManagement` 3.x (3.7 or later for `-BrowserAuth`)
   - `Microsoft.Online.SharePoint.PowerShell`
   - `Microsoft.Graph.Authentication`, `Microsoft.Graph.Identity.DirectoryManagement`, `Microsoft.Graph.Users`, `Microsoft.Graph.Groups`, 2.x, all at the same version. Only these sub-modules, never the full `Microsoft.Graph` bundle.
+- Optional: `ImportExcel`, for `Findings.xlsx`. Without it the run still writes every CSV and `Findings.md`, and warns once with the install command. `-InstallMissing` installs it too.
 - An admin account. Global Administrator covers every core section. See [docs/Roles.md](docs/Roles.md) for least-privilege roles and for the extra role the ContentExplorer collector needs.
 
 ## Quick start
@@ -56,7 +59,7 @@ After the collectors it writes:
    `-Scope Process` applies to this window only. Run the script as a file: pasting it into the console does not work.
 3. Preflight checks the runtime and modules, unblocks the repo's scripts, and prints the roles and sign-in prompts to expect. Nothing is signed in to until it passes.
 4. Sign in when prompted, with the same admin account each time: Graph, Exchange Online, Security & Compliance, then SharePoint. Each section runs in its own PowerShell process, so each signs in on its own.
-5. Open the run folder printed at the end. Read `Summary.md` first, then `Findings.md`, then work through `ManualSteps.md`.
+5. Open the run folder printed at the end. Read `Summary.md` first, then `Findings.xlsx` (or `Findings.md`), then work through `ManualSteps.md`.
 
 Add the optional collectors with `-IncludeContentExplorer` and `-IncludeActivityExplorer`.
 
@@ -64,8 +67,8 @@ Add the optional collectors with `-IncludeContentExplorer` and `-IncludeActivity
 
 | Parameter | Purpose |
 |---|---|
-| `-TenantName` (mandatory) | Tenant prefix before `.onmicrosoft.com`, for example `contoso`. Builds the SharePoint admin URL `https://<TenantName>-admin.sharepoint.com`. |
-| `-AdminUpn` (mandatory) | UPN of the signing-in admin. Passed to the Exchange and IPPS sign-ins to skip the account picker. |
+| `-TenantName` (mandatory) | Tenant prefix before `.onmicrosoft.com`, for example `contoso`. Builds the SharePoint admin URL `https://<TenantName>-admin.sharepoint.com`. Optional with `-ReportOnly`. |
+| `-AdminUpn` (mandatory) | UPN of the signing-in admin. Passed to the Exchange and IPPS sign-ins to skip the account picker. Not used with `-ReportOnly`. |
 | `-OutputRoot` | Parent folder for run folders. Default `<repo>\Output`. The run folder is `<OutputRoot>\<TenantName>_<yyyyMMdd-HHmm>`. |
 | `-Section` | Run only these collectors: `Licensing`, `Purview`, `SharePoint`, `ContentExplorer`, `ActivityExplorer`. Used to rerun a failed section. |
 | `-ResumeFolder` | Write into an existing run folder instead of creating a new one. Use with `-Section`. The folder must belong to the same tenant. |
@@ -73,7 +76,8 @@ Add the optional collectors with `-IncludeContentExplorer` and `-IncludeActivity
 | `-IncludeContentExplorer` | Run the optional, experimental label item count collector. |
 | `-IncludeActivityExplorer` | Run the optional, experimental label activity collector (last 30 days). |
 | `-BrowserAuth` | Fallback sign-in: adds `-DisableWAM` to the Exchange and IPPS sign-ins and `-UseSystemBrowser $true` to SharePoint. The default is WAM. |
-| `-InstallMissing` | Install missing modules for the current user during preflight. |
+| `-ReportOnly` | With `-ResumeFolder`: sign in to nothing and run no collector. Rebuilds the join, the findings, `Findings.xlsx`, and packaging from the raw data already in the folder. The tenant name is read from the folder. |
+| `-InstallMissing` | Install missing modules (and the optional ImportExcel) for the current user during preflight. |
 | `-Zip` | Zip the run folder after packaging, to `<run folder>.zip` next to it. |
 | `-CollectorTimeoutMinutes` | Minutes each collector may run before it is stopped and marked `TimedOut`. Default 30. |
 
@@ -85,9 +89,10 @@ Exit codes: `0` every section, the findings, and packaging succeeded; `1` someth
 
 ```
 <TenantName>_<yyyyMMdd-HHmm>\
-  Summary.md  Summary.csv  Findings.md  Findings.csv  ManualSteps.md
+  Summary.md  Summary.csv  Findings.xlsx  Findings.md  Findings.csv  ManualSteps.md
   RunManifest.json  Hashes.csv
-  raw\Licensing\  raw\Purview\  raw\SharePoint\  raw\ContentExplorer\  raw\ActivityExplorer\
+  findings\<RuleId>.csv
+  raw\Licensing\  raw\Purview\  raw\SharePoint\  raw\Joined\  raw\ContentExplorer\  raw\ActivityExplorer\
   status\  logs\  Imports\
 ```
 
@@ -103,7 +108,13 @@ If a section fails, times out, or ends `Partial`, the console prints the exact c
 .\Invoke-PurviewDiscovery.ps1 -TenantName contoso -AdminUpn admin@contoso.com -Section Purview -ResumeFolder .\Output\contoso_20260101-0900
 ```
 
-Add `-BrowserAuth` if the sign-in window keeps failing. The findings, summary, manual steps, manifest, and hashes are rebuilt from the whole folder after every rerun. [docs/Troubleshooting.md](docs/Troubleshooting.md) covers the known problems.
+Add `-BrowserAuth` if the sign-in window keeps failing. The join, findings, workbook, summary, manual steps, manifest, and hashes are rebuilt from the whole folder after every rerun.
+
+To rebuild only the reports, with no sign-in (for example after installing ImportExcel, or after a rules change):
+
+```powershell
+.\Invoke-PurviewDiscovery.ps1 -ReportOnly -ResumeFolder .\Output\contoso_20260101-0900
+``` [docs/Troubleshooting.md](docs/Troubleshooting.md) covers the known problems.
 
 ## Optional collectors (experimental)
 

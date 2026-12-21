@@ -370,8 +370,10 @@ Describe 'Get-FindingSeverityCount' {
         $counts.Available | Should -BeTrue
         $map = @{}
         foreach ($row in $counts.Rows) { $map[$row.Name] = $row.Count }
-        $map['High'] + $map['Medium'] + $map['Low'] + $map['Info'] | Should -Be 23
-        $map['Did not fire'] | Should -Be 8
+        $map['High'] + $map['Medium'] + $map['Low'] + $map['Info'] | Should -Be 34
+        $map['Passed'] | Should -Be 13
+        $map['Not licensed'] | Should -Be 0
+        $map['Not checked'] | Should -Be 0
     }
 
     It 'says so when Findings.csv is missing, in the counts and in Summary.md' {

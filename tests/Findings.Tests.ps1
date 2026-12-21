@@ -4,10 +4,12 @@
     Tests for rules\findings.json, lib\Checks.ps1, and lib\Findings.psm1. No tenant connection.
 
 .DESCRIPTION
-    Three fictional contoso run folders drive the rule tests:
+    Four fictional contoso run folders drive the rule tests:
       tests\fixtures\contoso                    the collector fixtures (many findings fire)
       tests\fixtures\findings\remediated        a cleaned-up tenant
       tests\fixtures\findings\unconfigured      a tenant with no Purview configuration
+      tests\fixtures\findings\variant           the remediated tenant with two regressions
+                                                (LBL-008 and DLP-008)
     Each scenario has an exact list of rules that must fire, and every rule must fire in at
     least one scenario and stay quiet in at least one. The evaluator, the named checks, rule
     validation, and the reports have their own unit tests.
@@ -20,6 +22,7 @@ BeforeDiscovery {
         @{ Scenario = 'contoso' }
         @{ Scenario = 'remediated' }
         @{ Scenario = 'unconfigured' }
+        @{ Scenario = 'variant' }
     )
 }
 
@@ -36,12 +39,17 @@ BeforeAll {
         contoso      = Join-Path -Path $PSScriptRoot -ChildPath 'fixtures/contoso'
         remediated   = Join-Path -Path $PSScriptRoot -ChildPath 'fixtures/findings/remediated'
         unconfigured = Join-Path -Path $PSScriptRoot -ChildPath 'fixtures/findings/unconfigured'
+        variant      = Join-Path -Path $PSScriptRoot -ChildPath 'fixtures/findings/variant'
     }
     $script:ExpectedFired = @{
-        contoso      = @('DLP-002', 'DLP-004', 'DLP-007', 'LBL-001', 'LBL-002', 'LBL-003', 'LBL-004', 'LBL-005', 'LBL-007', 'LIC-002', 'LIC-003', 'LIC-004',
-            'SPO-001', 'SPO-002', 'SPO-003', 'SPO-004', 'SPO-005', 'SPO-006', 'SPO-007', 'SPO-008', 'SPO-010', 'SPO-011', 'SPO-012')
+        contoso      = @('DLP-002', 'DLP-004', 'DLP-007', 'DLP-008', 'DLP-009', 'DLP-010', 'DLP-011', 'ID-001',
+            'LBL-001', 'LBL-002', 'LBL-003', 'LBL-004', 'LBL-005', 'LBL-007', 'LBL-009', 'LBL-010', 'LBL-011', 'LIC-002', 'LIC-003', 'LIC-004',
+            'SPO-001', 'SPO-002', 'SPO-003', 'SPO-004', 'SPO-005', 'SPO-006', 'SPO-007', 'SPO-008', 'SPO-010', 'SPO-011', 'SPO-012',
+            'SPO-013', 'SPO-014', 'SPO-015')
         remediated   = @('DLP-007')
-        unconfigured = @('AUD-001', 'DLP-001', 'DLP-003', 'DLP-005', 'DLP-006', 'LBL-006', 'LIC-001', 'SPO-002', 'SPO-009')
+        unconfigured = @('AUD-001', 'DLP-001', 'DLP-003', 'DLP-005', 'DLP-006', 'DLP-010', 'DLP-011', 'DLP-012', 'IRM-001', 'LBL-006', 'LIC-001',
+            'RET-001', 'RET-002', 'SPO-002', 'SPO-009')
+        variant      = @('DLP-007', 'DLP-008', 'LBL-008')
     }
     $script:Results = @{}
     foreach ($name in $script:ScenarioFolders.Keys) {
@@ -79,9 +87,27 @@ BeforeAll {
         @(Get-FindingResult -RunFolder $RunFolder -RulesPath $path)
     }
 
+    function Get-EvidenceText {
+        param($Result)
+        @($Result.Evidence | ForEach-Object { ConvertTo-EvidenceText -Evidence $_ })
+    }
+
+    function Get-ById {
+        param([string]$Scenario, [string]$Id)
+        @($script:Results[$Scenario] | Where-Object { $_.Id -eq $Id })[0]
+    }
+
+    function Get-ScenarioCopy {
+        param([string]$Name, [string]$From = $script:ScenarioFolders['contoso'])
+        $run = Join-Path -Path $TestDrive -ChildPath $Name
+        New-Item -ItemType Directory -Path $run -Force | Out-Null
+        Copy-Item -LiteralPath (Join-Path -Path $From -ChildPath 'raw') -Destination $run -Recurse
+        $run
+    }
+
     function Get-BaseRule {
         param([hashtable]$Values)
-        $rule = [ordered]@{ id = 'TST-001'; title = 'Test rule'; severity = 'Low'; source = 'SharePoint/SPOTenant.csv'; check = 'EnableAIPIntegration -eq $false'; impact = 'i'; recommendation = 'r'; phase = 'p' }
+        $rule = [ordered]@{ id = 'TST-001'; title = 'Test rule'; severity = 'Low'; area = 'SharePoint'; effort = 'Quick'; source = 'SharePoint/SPOTenant.csv'; check = 'EnableAIPIntegration -eq $false'; impact = 'i'; fix = 'f'; phase = 'p' }
         foreach ($key in $Values.Keys) {
             if ($null -eq $Values[$key]) { $rule.Remove($key) } else { $rule[$key] = $Values[$key] }
         }
@@ -98,18 +124,52 @@ Describe 'Rules file' {
         @($script:Rules | Where-Object { $_.LoadError } | ForEach-Object { '{0}: {1}' -f $_.Id, $_.LoadError }) | Should -BeNullOrEmpty
     }
 
-    It 'has every initial rule from CLAUDE.md with its severity' {
+    It 'has every rule from CLAUDE.md with its severity' {
         $expected = [ordered]@{
             'LIC-001' = 'Medium'; 'LIC-002' = 'Medium'; 'LIC-003' = 'High'; 'LIC-004' = 'Info'; 'AUD-001' = 'High'
             'LBL-001' = 'Info'; 'LBL-002' = 'Medium'; 'LBL-003' = 'Low'; 'LBL-004' = 'Info'; 'LBL-005' = 'Low'; 'LBL-006' = 'Info'; 'LBL-007' = 'Medium'
+            'LBL-008' = 'Medium'; 'LBL-009' = 'Low'; 'LBL-010' = 'Info'; 'LBL-011' = 'Low'
             'DLP-001' = 'High'; 'DLP-002' = 'Medium'; 'DLP-003' = 'High'; 'DLP-004' = 'High'; 'DLP-005' = 'Medium'; 'DLP-006' = 'Medium'; 'DLP-007' = 'Info'
+            'DLP-008' = 'Medium'; 'DLP-009' = 'Medium'; 'DLP-010' = 'High'; 'DLP-011' = 'High'; 'DLP-012' = 'Medium'
             'SPO-001' = 'High'; 'SPO-002' = 'High'; 'SPO-003' = 'High'; 'SPO-004' = 'Medium'; 'SPO-005' = 'Medium'; 'SPO-006' = 'Medium'
             'SPO-007' = 'High'; 'SPO-008' = 'Medium'; 'SPO-009' = 'Info'; 'SPO-010' = 'High'; 'SPO-011' = 'Medium'; 'SPO-012' = 'Low'
+            'SPO-013' = 'High'; 'SPO-014' = 'Medium'; 'SPO-015' = 'Info'
+            'RET-001' = 'Medium'; 'RET-002' = 'Low'; 'IRM-001' = 'High'; 'ID-001' = 'High'
         }
         @($script:Rules | ForEach-Object { $_.Id } | Sort-Object) | Should -Be @($expected.Keys | Sort-Object)
         foreach ($id in $expected.Keys) {
             (@($script:Rules | Where-Object { $_.Id -eq $id })[0]).Severity | Should -Be $expected[$id] -Because $id
         }
+    }
+
+    It 'keeps every rule in plain language: a short title, and a one-sentence impact and fix' {
+        $problems = foreach ($rule in $script:Rules) {
+            if (@($rule.Title -split '\s+' | Where-Object { $_ }).Count -gt 8) { '{0}: title over 8 words' -f $rule.Id }
+            foreach ($field in @('Impact', 'Fix')) {
+                $text = [string]$rule.$field
+                if (@($text -split '\s+' | Where-Object { $_ }).Count -gt 25) { '{0}: {1} over 25 words' -f $rule.Id, $field }
+                # One sentence: no sentence end followed by a capital, except after an initial such as U.S.
+                if ($text -match '(?<![A-Z])[.!?]\s+[A-Z]') { '{0}: {1} has more than one sentence' -f $rule.Id, $field }
+                if (-not $text.EndsWith('.')) { '{0}: {1} does not end with a full stop' -f $rule.Id, $field }
+                if ($text -match '(Set|New|Remove|Enable|Disable|Add)-[A-Z][A-Za-z]+') { '{0}: {1} has a cmdlet; it belongs in command' -f $rule.Id, $field }
+            }
+            if (-not $rule.Found) { '{0}: no found text' -f $rule.Id }
+            if (-not $rule.Pass) { '{0}: no pass text' -f $rule.Id }
+        }
+        @($problems) | Should -BeNullOrEmpty
+    }
+
+    It 'uses only the fixed areas and efforts, and capabilities from the license map' {
+        $areas = @('Licensing', 'Audit', 'Labels', 'DLP', 'SharePoint', 'Retention', 'Identity')
+        $efforts = @('Quick', 'Moderate', 'Project')
+        $capabilities = @(Get-LicenseMap | ForEach-Object { $_.Name })
+        foreach ($rule in $script:Rules) {
+            $areas | Should -Contain $rule.Area -Because $rule.Id
+            $efforts | Should -Contain $rule.Effort -Because $rule.Id
+            if ($rule.Capability) { $capabilities | Should -Contain $rule.Capability -Because $rule.Id }
+        }
+        (@($script:Rules | Where-Object { $_.Id -eq 'DLP-006' })[0]).Capability | Should -Be 'CopilotDlp'
+        (@($script:Rules | Where-Object { $_.Id -eq 'LBL-006' })[0]).Capability | Should -Be 'AutoLabeling'
     }
 
     It 'keeps the SPO-010 keyword list in the rules file' {
@@ -158,13 +218,35 @@ Describe 'Rules against the contoso scenarios' {
     It 'pulls evidence values from the contoso data' {
         $byId = @{}
         foreach ($item in $script:Results['contoso']) { $byId[$item.Id] = $item }
-        $byId['SPO-001'].Evidence | Should -Contain 'EnableAIPIntegration: False'
-        @($byId['LIC-003'].Evidence) -join ' ' | Should -BeLike '*alex.wilber@contoso.com*'
-        @($byId['LBL-007'].Evidence) -join ' ' | Should -BeLike '*Highly Confidential/All Employees*megan.bowen@contoso.com*'
-        @($byId['LBL-007'].Evidence) -join ' ' | Should -Not -BeLike '*hc-falcon*'
-        @($byId['SPO-010'].Evidence) -join ' ' | Should -Not -BeLike '*ExecLeadership*'
-        @($byId['LIC-004'].Evidence)[0] | Should -BeLike 'INFORMATION_PROTECTION_COMPLIANCE: 10 purchased*3 assigned*'
+        (Get-EvidenceText -Result $byId['SPO-001']) | Should -Contain 'EnableAIPIntegration: False'
+        (Get-EvidenceText -Result $byId['LIC-003']) -join ' ' | Should -BeLike '*alex.wilber@contoso.com*'
+        (Get-EvidenceText -Result $byId['LBL-007']) -join ' ' | Should -BeLike '*Highly Confidential/All Employees*megan.bowen@contoso.com*'
+        (Get-EvidenceText -Result $byId['LBL-007']) -join ' ' | Should -Not -BeLike '*hc-falcon*'
+        (Get-EvidenceText -Result $byId['SPO-010']) -join ' ' | Should -Not -BeLike '*ExecLeadership*'
+        @(Get-EvidenceText -Result $byId['LIC-004'])[0] | Should -BeLike 'INFORMATION_PROTECTION_COMPLIANCE: 10 purchased*3 assigned*'
         @($byId['DLP-004'].Evidence).Count | Should -Be 1
+        $byId['LIC-002'].Evidence[0].Item | Should -BeLike '*@contoso*'
+    }
+
+    It 'writes the found text from the evidence, with plural and singular words' {
+        (Get-ById -Scenario 'contoso' -Id 'SPO-011').Found | Should -BeExactly '2 sites with no site owner and no group owner.'
+        (Get-ById -Scenario 'contoso' -Id 'SPO-014').Found | Should -BeExactly '1 Public group site.'
+        (Get-ById -Scenario 'contoso' -Id 'LBL-010').Found | Should -BeExactly '1 label policy with no mandatory labeling and no default label.'
+        (Get-ById -Scenario 'contoso' -Id 'SPO-003').Found | Should -BeExactly 'Default link: AnonymousAccess, permission Edit.'
+        (Get-ById -Scenario 'contoso' -Id 'LBL-001').Found | Should -BeLike '11 labels published (7 sub-labels)*'
+        (Get-ById -Scenario 'remediated' -Id 'SPO-011').Found | Should -BeNullOrEmpty
+    }
+
+    It 'shows status in plain words' {
+        (Get-ById -Scenario 'contoso' -Id 'SPO-001').DisplayStatus | Should -Be 'Issue'
+        (Get-ById -Scenario 'remediated' -Id 'SPO-001').DisplayStatus | Should -Be 'Pass'
+        Get-FindingDisplayStatus -Status 'NotLicensed' | Should -Be 'Not licensed'
+        Get-FindingDisplayStatus -Status 'NotEvaluated' | Should -Be 'Not checked'
+        Get-FindingDisplayStatus -Status 'Error' | Should -Be 'Not checked'
+    }
+
+    It 'gives a match none rule on an empty file one evidence line naming the file' {
+        (Get-EvidenceText -Result (Get-ById -Scenario 'unconfigured' -Id 'DLP-001')) | Should -Be @('raw/Purview/DlpPolicies.csv: No rows')
     }
 
     It 'sorts results by severity, then id' {
@@ -244,13 +326,13 @@ Describe 'Check expressions' {
     }
 
     It 'fires a match none rule with no check only when the file has no rows' {
-        $rule = [pscustomobject]@{ Expression = $null; Match = 'none'; Evidence = @(); OptionalColumns = @() }
+        $rule = [pscustomobject]@{ Expression = $null; Match = 'none'; Evidence = @(); Item = ''; OptionalColumns = @() }
         (Get-ExpressionOutcome -Rule $rule -Source (Get-Source -Name 'Purview/AutoLabelPolicies.csv' -Rows @() -Columns @('Name'))).Fired | Should -BeTrue
         (Get-ExpressionOutcome -Rule $rule -Source (Get-Source -Name 'Purview/AutoLabelPolicies.csv' -Rows @((Get-Row @{ Name = 'a' })))).Fired | Should -BeFalse
     }
 
     It 'throws for a column the file does not have, unless the rule lists it as optional' {
-        $rule = [pscustomobject]@{ Expression = (ConvertFrom-CheckExpression -Expression "TeamsLocation -ne ''"); Match = 'none'; Evidence = @(); OptionalColumns = @() }
+        $rule = [pscustomobject]@{ Expression = (ConvertFrom-CheckExpression -Expression "TeamsLocation -ne ''"); Match = 'none'; Evidence = @(); Item = ''; OptionalColumns = @() }
         $source = Get-Source -Name 'Purview/DlpPolicies.csv' -Rows @() -Columns @('Name', 'Enabled')
         { Get-ExpressionOutcome -Rule $rule -Source $source } | Should -Throw '*TeamsLocation*'
         $rule.OptionalColumns = @('TeamsLocation')
@@ -319,7 +401,7 @@ Describe 'Missing data' {
         [System.IO.File]::WriteAllText((Join-Path -Path $run -ChildPath 'status/SharePoint.json'), '{ "Section": "SharePoint", "Result": "Failed" }')
         $result = @(Get-FindingResult -RunFolder $run -RulesPath $script:RulesPath | Where-Object { $_.Id -eq 'SPO-001' })[0]
         $result.Status | Should -Be 'NotEvaluated'
-        $result.Detail | Should -BeLike '*SharePoint: Failed*'
+        $result.Detail | Should -BeLike '*SharePoint section result: Failed*'
     }
 
     It 'evaluates a rule with two sources only when both exist' {
@@ -337,11 +419,75 @@ Describe 'Missing data' {
     }
 }
 
+Describe 'System sites and group owners' {
+    It 'does not flag system sites as ownerless, stale, or open to Anyone' {
+        $search = @((Get-ById -Scenario 'contoso' -Id 'SPO-011').Evidence | ForEach-Object { $_.Item } | Where-Object { $_ -like '*/search*' })
+        $search | Should -BeNullOrEmpty
+        foreach ($id in @('SPO-012', 'SPO-013')) {
+            @((Get-ById -Scenario 'contoso' -Id $id).Evidence | ForEach-Object { $_.Item } | Where-Object { $_ -like '*/search*' }) | Should -BeNullOrEmpty -Because $id
+        }
+    }
+
+    It 'counts a group site with owners in Entra as owned, and one with 0 group owners as ownerless' {
+        $items = @((Get-ById -Scenario 'contoso' -Id 'SPO-011').Evidence | ForEach-Object { $_.Item })
+        $items | Should -Contain 'https://contoso.sharepoint.com/sites/Finance-Budget'
+        $items | Should -Not -Contain 'https://contoso.sharepoint.com/sites/HR'
+        $items | Should -Not -Contain 'https://contoso.sharepoint.com/sites/ProjectFalcon'
+    }
+
+    It 'fires SPO-009 only when no non-system site has a label' {
+        $run = Get-ScenarioCopy -Name 'only-system-labeled' -From $script:ScenarioFolders['remediated']
+        $path = Join-Path -Path $run -ChildPath 'raw/Joined/Sites.csv'
+        $rows = @(Import-Csv -LiteralPath $path)
+        foreach ($row in $rows) { $row.HasSensitivityLabel = [string]($row.IsSystemSite -eq 'True') }
+        $rows | Export-Csv -LiteralPath $path -NoTypeInformation -Encoding UTF8
+        (@(Get-FindingResult -RunFolder $run -RulesPath $script:RulesPath | Where-Object { $_.Id -eq 'SPO-009' })[0]).Status | Should -Be 'Fired'
+    }
+}
+
+Describe 'Not licensed' {
+    It 'reports a rule NotLicensed, without running it, when its capability is not available' {
+        $run = Get-ScenarioCopy -Name 'no-copilot-dlp' -From $script:ScenarioFolders['unconfigured']
+        $folder = Join-Path -Path $run -ChildPath 'raw/Licensing'
+        @([pscustomobject]@{ Capability = 'CopilotDlp'; Available = 'False' }, [pscustomobject]@{ Capability = 'TeamsDlp'; Available = 'True' }) |
+            Export-Csv -LiteralPath (Join-Path -Path $folder -ChildPath 'Capabilities.csv') -NoTypeInformation -Encoding UTF8
+        $results = @(Get-FindingResult -RunFolder $run -RulesPath $script:RulesPath)
+        $dlp006 = @($results | Where-Object { $_.Id -eq 'DLP-006' })[0]
+        $dlp006.Status | Should -Be 'NotLicensed'
+        $dlp006.DisplayStatus | Should -Be 'Not licensed'
+        $dlp006.Detail | Should -BeLike 'Not licensed in this tenant. A license with MIP_S_CLP2 would unlock:*'
+        $dlp006.Detail | Should -Not -BeLike '*fail*'
+        (@($results | Where-Object { $_.Id -eq 'DLP-005' })[0]).Status | Should -Be 'Fired'
+    }
+
+    It 'treats a capability with no row or no file as unknown, and runs the rule' {
+        (Get-ById -Scenario 'unconfigured' -Id 'DLP-006').Status | Should -Be 'Fired'
+    }
+
+    It 'reports a rule NotLicensed when the data point that writes its source was NotLicensed' {
+        $run = Get-ScenarioCopy -Name 'autolabel-not-licensed' -From $script:ScenarioFolders['unconfigured']
+        [System.IO.File]::Delete((Join-Path -Path $run -ChildPath 'raw/Purview/AutoLabelPolicies.csv'))
+        New-Item -ItemType Directory -Path (Join-Path -Path $run -ChildPath 'status') -Force | Out-Null
+        $status = '{ "Section": "Purview", "Result": "Success", "DataPoints": [ { "Name": "Auto-label policies", "Result": "NotLicensed", "RowCount": 0, "OutputFile": "raw\\Purview\\AutoLabelPolicies.csv", "Error": "Get-AutoSensitivityLabelPolicy: this feature is not licensed for your organization." } ] }'
+        [System.IO.File]::WriteAllText((Join-Path -Path $run -ChildPath 'status/Purview.json'), $status)
+        $result = @(Get-FindingResult -RunFolder $run -RulesPath $script:RulesPath | Where-Object { $_.Id -eq 'LBL-006' })[0]
+        $result.Status | Should -Be 'NotLicensed'
+        $result.Detail | Should -BeLike '*Auto-label policies*'
+        $result.Detail | Should -Not -BeLike '*fail*'
+    }
+
+    It 'never uses the word failed in a NotLicensed text' {
+        foreach ($capability in @(Get-LicenseMap | ForEach-Object { $_.Name })) {
+            Get-NotLicensedText -Capability $capability | Should -Not -BeLike '*fail*' -Because $capability
+        }
+    }
+}
+
 Describe 'Named checks' {
     It 'LIC-004 reports seats assigned beyond purchased, and stays quiet with no Purview Suite SKU' {
         $rows = @((Get-Row @{ SkuPartNumber = 'X'; HasPurviewSuitePlan = 'True'; PrepaidEnabled = '5'; ConsumedUnits = '7' }))
         $outcome = Get-NamedCheckOutcome -Name 'Test-PurviewSuiteSeatMismatch' -Sources @{ 'Licensing/Licenses.csv' = (Get-Source -Name 'Licensing/Licenses.csv' -Rows $rows) } -Parameters $null
-        $outcome.Evidence[0] | Should -BeLike '*2 assigned beyond purchased'
+        (ConvertTo-EvidenceText -Evidence $outcome.Evidence[0]) | Should -BeLike 'X: *2 assigned beyond purchased'
         $none = @((Get-Row @{ SkuPartNumber = 'Y'; HasPurviewSuitePlan = 'False'; PrepaidEnabled = '5'; ConsumedUnits = '1' }))
         (Get-NamedCheckOutcome -Name 'Test-PurviewSuiteSeatMismatch' -Sources @{ 'Licensing/Licenses.csv' = (Get-Source -Name 'Licensing/Licenses.csv' -Rows $none) } -Parameters $null).Fired | Should -BeFalse
     }
@@ -362,8 +508,8 @@ Describe 'Named checks' {
         $policies[1].Enabled = 'True'
         $fired = Get-NamedCheckOutcome -Name 'Test-PublishedLabelCount' -Sources $sources -Parameters @{ maxPublishedLabels = 4 }
         $fired.Fired | Should -BeTrue
-        $fired.Evidence | Should -Contain 'Published sub-label: B/C (3)'
-        (Get-NamedCheckOutcome -Name 'Test-PublishedLabelCount' -Sources $sources -Parameters @{ maxPublishedLabels = 1 }).Evidence[0] | Should -BeLike '2 label(s) published*'
+        @($fired.Evidence | ForEach-Object { ConvertTo-EvidenceText -Evidence $_ }) | Should -Contain 'B/C (3): Published sub-label'
+        (Get-NamedCheckOutcome -Name 'Test-PublishedLabelCount' -Sources $sources -Parameters @{ maxPublishedLabels = 1 }).Summary | Should -BeLike '2 labels published*'
     }
 
     It 'LBL-004 skips None and empty defaults and reads only the listed keys' {
@@ -390,7 +536,7 @@ Describe 'Named checks' {
         (Get-NamedCheckOutcome -Name 'Test-HighlyConfidentialIndividualAccess' -Sources $sources -Parameters $parameters).Fired | Should -BeFalse
         $labels[0].RightsIdentities = 'hc-group@contoso.com; alex.wilber@contoso.com'
         $outcome = Get-NamedCheckOutcome -Name 'Test-HighlyConfidentialIndividualAccess' -Sources $sources -Parameters $parameters
-        $outcome.Evidence | Should -Be @('Highly Confidential/A (g1): alex.wilber@contoso.com (not mail-enabled security groups)')
+        @($outcome.Evidence | ForEach-Object { ConvertTo-EvidenceText -Evidence $_ }) | Should -Be @('Highly Confidential/A (g1): Encrypted to alex.wilber@contoso.com (not mail-enabled security groups)')
     }
 
     It 'LBL-007 uses the tier patterns from the rule' {
@@ -412,10 +558,10 @@ Describe 'Named checks' {
         (Get-NamedCheckOutcome -Name 'Test-DlpIncidentReportContent' -Sources $sources -Parameters @{ contentValues = @('All', 'MatchedItem') }).Fired | Should -BeTrue
     }
 
-    It 'SPO-010 matches a keyword at the start of a word, in the title or the path, never in the host' {
+    It 'SPO-010 matches a keyword at the start of a word, in the title or the path, never in the host or a system site' {
         function Get-SiteRow {
-            param($Url, $Title, $Personal = 'False', $External = 'True')
-            Get-Row @{ Url = $Url; Title = $Title; IsPersonalSite = $Personal; AllowsExternalSharing = $External; SharingCapability = 'ExternalUserSharingOnly' }
+            param($Url, $Title, $Personal = 'False', $External = 'True', $System = 'False')
+            Get-Row @{ Url = $Url; Title = $Title; IsPersonalSite = $Personal; IsSystemSite = $System; AllowsExternalSharing = $External; SharingCapability = 'ExternalUserSharingOnly' }
         }
         $sites = @(
             (Get-SiteRow -Url 'https://contoso-hr.sharepoint.com/sites/Marketing' -Title 'Marketing')
@@ -424,10 +570,102 @@ Describe 'Named checks' {
             (Get-SiteRow -Url 'https://contoso-my.sharepoint.com/personal/hr_admin' -Title 'HR Admin' -Personal 'True')
             (Get-SiteRow -Url 'https://contoso.sharepoint.com/sites/Exec' -Title 'Exec' -Personal 'False' -External 'False')
             (Get-SiteRow -Url 'https://contoso.sharepoint.com/sites/team' -Title 'Executive Payroll')
+            (Get-SiteRow -Url 'https://contoso.sharepoint.com/search' -Title 'HR search' -System 'True')
         )
-        $sources = @{ 'SharePoint/SPOSites.csv' = (Get-Source -Name 'SharePoint/SPOSites.csv' -Rows $sites) }
+        $sources = @{ 'Joined/Sites.csv' = (Get-Source -Name 'Joined/Sites.csv' -Rows $sites) }
         $outcome = Get-NamedCheckOutcome -Name 'Test-SensitiveSiteExternalSharing' -Sources $sources -Parameters @{ keywords = @('HR', 'Legal', 'Exec', 'Payroll') }
-        $outcome.Evidence | Should -Be @('https://contoso.sharepoint.com/sites/team (Executive Payroll; sharing ExternalUserSharingOnly; keyword Exec, Payroll)')
+        @($outcome.Evidence | ForEach-Object { ConvertTo-EvidenceText -Evidence $_ }) | Should -Be @('https://contoso.sharepoint.com/sites/team: Executive Payroll; sharing ExternalUserSharingOnly; keyword Exec, Payroll')
+    }
+
+    It 'DLP-008 stays quiet with no Copilot coverage, and fires for test mode or a Microsoft default policy only' {
+        function Get-PolicySource {
+            param([object[]]$Rows)
+            @{ 'Purview/DlpPolicies.csv' = (Get-Source -Name 'Purview/DlpPolicies.csv' -Rows $Rows -Columns @('Name', 'Mode', 'Enabled', 'AppliesToCopilot', 'CreatedBy', 'LastModifiedBy')) }
+        }
+        $parameters = @{ enforceModes = @('Enable'); defaultCreators = @('Microsoft Corporation'); defaultNamePatterns = @('Default*Copilot*') }
+        $none = @((Get-Row @{ Name = 'Mail'; Mode = 'Enable'; Enabled = 'True'; AppliesToCopilot = 'False'; CreatedBy = 'Lee Gu'; LastModifiedBy = 'Lee Gu' }))
+        (Get-NamedCheckOutcome -Name 'Test-CopilotDlpEnforcement' -Sources (Get-PolicySource -Rows $none) -Parameters $parameters).Fired | Should -BeFalse
+        $test = @((Get-Row @{ Name = 'Copilot HC'; Mode = 'TestWithNotifications'; Enabled = 'True'; AppliesToCopilot = 'True'; CreatedBy = 'Lee Gu'; LastModifiedBy = 'Lee Gu' }))
+        $outcome = Get-NamedCheckOutcome -Name 'Test-CopilotDlpEnforcement' -Sources (Get-PolicySource -Rows $test) -Parameters $parameters
+        $outcome.Fired | Should -BeTrue
+        (ConvertTo-EvidenceText -Evidence $outcome.Evidence[0]) | Should -Be 'Copilot HC: mode TestWithNotifications'
+        $default = @((Get-Row @{ Name = 'Default policy for Copilot'; Mode = 'Enable'; Enabled = 'True'; AppliesToCopilot = 'True'; CreatedBy = 'Lee Gu'; LastModifiedBy = 'Lee Gu' }))
+        (Get-NamedCheckOutcome -Name 'Test-CopilotDlpEnforcement' -Sources (Get-PolicySource -Rows $default) -Parameters $parameters).Fired | Should -BeTrue
+        $both = @($test + $default + (Get-Row @{ Name = 'Contoso Copilot'; Mode = 'Enable'; Enabled = 'True'; AppliesToCopilot = 'True'; CreatedBy = 'Lee Gu'; LastModifiedBy = 'Lee Gu' }))
+        (Get-NamedCheckOutcome -Name 'Test-CopilotDlpEnforcement' -Sources (Get-PolicySource -Rows $both) -Parameters $parameters).Fired | Should -BeFalse
+    }
+
+    It 'DLP-009 lists disabled rules only in enabled policies' {
+        $policies = @((Get-Row @{ Name = 'On'; Enabled = 'True' }), (Get-Row @{ Name = 'Off'; Enabled = 'False' }))
+        $rules = @(
+            (Get-Row @{ ParentPolicyName = 'On'; Name = 'Live'; Disabled = 'False' })
+            (Get-Row @{ ParentPolicyName = 'Off'; Name = 'Old'; Disabled = 'True' })
+        )
+        $sources = @{ 'Purview/DlpPolicies.csv' = (Get-Source -Name 'Purview/DlpPolicies.csv' -Rows $policies); 'Purview/DlpRules.csv' = (Get-Source -Name 'Purview/DlpRules.csv' -Rows $rules) }
+        (Get-NamedCheckOutcome -Name 'Test-DisabledRuleInEnabledPolicy' -Sources $sources -Parameters $null).Fired | Should -BeFalse
+        $rules[0].Disabled = 'True'
+        $outcome = Get-NamedCheckOutcome -Name 'Test-DisabledRuleInEnabledPolicy' -Sources $sources -Parameters $null
+        @($outcome.Evidence | ForEach-Object { $_.Item }) | Should -Be @('On / Live')
+    }
+
+    It 'DLP-010 to DLP-012 match type names without the count suffix, and only in enabled rules of enabled policies' {
+        $policies = @((Get-Row @{ Name = 'On'; Enabled = 'True' }), (Get-Row @{ Name = 'Off'; Enabled = 'False' }))
+        $rules = @(
+            (Get-Row @{ ParentPolicyName = 'On'; Name = 'Cards'; Disabled = 'False'; SensitiveInformationTypes = 'Credit Card Number (min 10, max Any, High)' })
+            (Get-Row @{ ParentPolicyName = 'Off'; Name = 'SSN off'; Disabled = 'False'; SensitiveInformationTypes = 'U.S. Social Security Number (SSN) (min 1, max Any, High)' })
+            (Get-Row @{ ParentPolicyName = 'On'; Name = 'SSN disabled'; Disabled = 'True'; SensitiveInformationTypes = 'U.S. Social Security Number (SSN) (min 1, max Any, High)' })
+        )
+        $sources = @{ 'Purview/DlpPolicies.csv' = (Get-Source -Name 'Purview/DlpPolicies.csv' -Rows $policies); 'Purview/DlpRules.csv' = (Get-Source -Name 'Purview/DlpRules.csv' -Rows $rules) }
+        $ssn = @{ sitPatterns = @('U.S. Social Security Number*'); label = 'U.S. SSN' }
+        $cards = @{ sitPatterns = @('Credit Card Number', 'ABA Routing Number'); label = 'financial data' }
+        (Get-NamedCheckOutcome -Name 'Test-DlpSitCoverage' -Sources $sources -Parameters $ssn).Fired | Should -BeTrue
+        $covered = Get-NamedCheckOutcome -Name 'Test-DlpSitCoverage' -Sources $sources -Parameters $cards
+        $covered.Fired | Should -BeFalse
+        $covered.Detail | Should -BeLike '*On / Cards: Credit Card Number*'
+        $rules[2].Disabled = 'False'
+        (Get-NamedCheckOutcome -Name 'Test-DlpSitCoverage' -Sources $sources -Parameters $ssn).Fired | Should -BeFalse
+        { Get-NamedCheckOutcome -Name 'Test-DlpSitCoverage' -Sources $sources -Parameters @{ label = 'x' } } | Should -Throw '*sitPatterns*'
+    }
+
+    It 'LBL-008 fires for a tenant domain or an everyone entry, never for a group address' {
+        $labels = @((Get-Row @{ Path = 'Highly Confidential'; Guid = 'g1'; Disabled = 'False'; HasEncryption = 'True'; RightsIdentities = 'hc-members@contoso.com'; Reference = 'Highly Confidential (g1)' }))
+        $tenant = @((Get-Row @{ VerifiedDomains = 'contoso.com; contoso.onmicrosoft.com' }))
+        $sources = @{ 'Purview/Labels.csv' = (Get-Source -Name 'Purview/Labels.csv' -Rows $labels); 'Licensing/TenantInfo.csv' = (Get-Source -Name 'Licensing/TenantInfo.csv' -Rows $tenant) }
+        $parameters = @{ tierPatterns = @('Highly Confidential*'); orgWideEntries = @('AuthenticatedUsers') }
+        (Get-NamedCheckOutcome -Name 'Test-HighlyConfidentialOrgWideAccess' -Sources $sources -Parameters $parameters).Fired | Should -BeFalse
+        $labels[0].RightsIdentities = 'Contoso.com'
+        (Get-NamedCheckOutcome -Name 'Test-HighlyConfidentialOrgWideAccess' -Sources $sources -Parameters $parameters).Fired | Should -BeTrue
+        $labels[0].RightsIdentities = 'AuthenticatedUsers'
+        (Get-NamedCheckOutcome -Name 'Test-HighlyConfidentialOrgWideAccess' -Sources $sources -Parameters $parameters).Fired | Should -BeTrue
+        $labels[0].Path = 'Confidential'
+        (Get-NamedCheckOutcome -Name 'Test-HighlyConfidentialOrgWideAccess' -Sources $sources -Parameters $parameters).Fired | Should -BeFalse
+    }
+
+    It 'LBL-010 skips a policy with mandatory labeling, and lists one with a blank or None default' {
+        $settings = @(
+            (Get-Row @{ Policy = 'Mandatory'; Key = 'mandatory'; Value = 'true'; Present = 'True' })
+            (Get-Row @{ Policy = 'Defaults'; Key = 'defaultlabelid'; Value = 'g1'; Present = 'True' })
+            (Get-Row @{ Policy = 'Defaults'; Key = 'outlookdefaultlabel'; Value = 'g1'; Present = 'True' })
+            (Get-Row @{ Policy = 'Blank'; Key = 'defaultlabelid'; Value = 'g1'; Present = 'True' })
+            (Get-Row @{ Policy = 'Blank'; Key = 'outlookdefaultlabel'; Value = 'None'; Present = 'True' })
+        )
+        $sources = @{ 'Purview/LabelPolicySettings.csv' = (Get-Source -Name 'Purview/LabelPolicySettings.csv' -Rows $settings) }
+        $outcome = Get-NamedCheckOutcome -Name 'Test-LabelPolicyDefault' -Sources $sources -Parameters $null
+        @($outcome.Evidence | ForEach-Object { ConvertTo-EvidenceText -Evidence $_ }) | Should -Be @('Blank: Labeling not mandatory; no default label: outlookdefaultlabel')
+    }
+
+    It 'RET-002 counts a location only on an enabled policy, and a missing column as empty' {
+        $policies = @(
+            (Get-Row @{ Name = 'Off'; Enabled = 'False'; TeamsChatLocation = 'All' })
+            (Get-Row @{ Name = 'Mail'; Enabled = 'True'; TeamsChatLocation = '' })
+        )
+        $sources = @{ 'Purview/RetentionPolicies.csv' = (Get-Source -Name 'Purview/RetentionPolicies.csv' -Rows $policies) }
+        $parameters = @{ locationColumns = @('TeamsChatLocation'); label = 'Copilot interactions' }
+        (Get-NamedCheckOutcome -Name 'Test-RetentionLocationCoverage' -Sources $sources -Parameters $parameters).Fired | Should -BeTrue
+        $policies[1].TeamsChatLocation = 'All'
+        (Get-NamedCheckOutcome -Name 'Test-RetentionLocationCoverage' -Sources $sources -Parameters $parameters).Fired | Should -BeFalse
+        $noColumn = @{ 'Purview/RetentionPolicies.csv' = (Get-Source -Name 'Purview/RetentionPolicies.csv' -Rows @((Get-Row @{ Name = 'Mail'; Enabled = 'True' }))) }
+        (Get-NamedCheckOutcome -Name 'Test-RetentionLocationCoverage' -Sources $noColumn -Parameters $parameters).Fired | Should -BeTrue
     }
 
     It 'throws when a check reads a column the source lacks' {
@@ -442,35 +680,44 @@ Describe 'Named checks' {
 
 Describe 'Reports' {
     BeforeAll {
-        $script:ReportRun = Join-Path -Path $TestDrive -ChildPath 'report-run'
-        New-Item -ItemType Directory -Path $script:ReportRun -Force | Out-Null
-        Copy-Item -LiteralPath (Join-Path -Path $script:ScenarioFolders['contoso'] -ChildPath 'raw') -Destination $script:ReportRun -Recurse
+        $script:ReportRun = Get-ScenarioCopy -Name 'report-run'
+        $stale = Join-Path -Path $script:ReportRun -ChildPath 'findings'
+        New-Item -ItemType Directory -Path $stale -Force | Out-Null
+        [System.IO.File]::WriteAllText((Join-Path -Path $stale -ChildPath 'AUD-001.csv'), 'stale')
+        [System.IO.File]::WriteAllText((Join-Path -Path $stale -ChildPath 'notes.csv'), 'keep')
         $script:Exported = @(Export-FindingReport -RunFolder $script:ReportRun -TenantName 'contoso')
         $script:Markdown = [System.IO.File]::ReadAllText((Join-Path -Path $script:ReportRun -ChildPath 'Findings.md'))
         $script:Csv = @(Import-Csv -LiteralPath (Join-Path -Path $script:ReportRun -ChildPath 'Findings.csv'))
     }
 
-    It 'writes one Findings.csv row per rule with the fixed columns' {
+    It 'writes one Findings.csv row per rule with every field' {
         $script:Csv.Count | Should -Be @(Get-FindingRule -Path $script:RulesPath).Count
-        @($script:Csv[0].PSObject.Properties.Name) | Should -Be @('Id', 'Severity', 'Status', 'Title', 'Source', 'EvidenceCount', 'Evidence', 'Detail', 'Impact', 'Recommendation', 'Phase')
+        @($script:Csv[0].PSObject.Properties.Name) | Should -Be @('Id', 'Severity', 'Area', 'Status', 'DisplayStatus', 'Title', 'Found', 'Effort', 'Source', 'EvidenceCount', 'Evidence', 'Detail', 'Impact', 'Fix', 'Command', 'Capability', 'Phase')
         @($script:Csv | Where-Object { $_.Status -eq 'Fired' }).Count | Should -Be $script:ExpectedFired['contoso'].Count
+        $command = (@(Get-FindingRule -Path $script:RulesPath | Where-Object { $_.Id -eq 'SPO-001' })[0]).Command
+        $command | Should -Not -BeNullOrEmpty
+        (@($script:Csv | Where-Object { $_.Id -eq 'SPO-001' })[0]).Command | Should -BeExactly $command
     }
 
-    It 'groups Findings.md by severity, High first' {
-        $high = $script:Markdown.IndexOf('## High (')
-        $medium = $script:Markdown.IndexOf('## Medium (')
-        $low = $script:Markdown.IndexOf('## Low (')
-        $info = $script:Markdown.IndexOf('## Info (')
-        $high | Should -BeGreaterThan 0
-        $medium | Should -BeGreaterThan $high
-        $low | Should -BeGreaterThan $medium
-        $info | Should -BeGreaterThan $low
-        $script:Markdown | Should -BeLike '*### SPO-001: Sensitivity labels are not integrated with SharePoint*'
-        $script:Markdown | Should -BeLike '*- **Phase:** Taxonomy step 7*'
+    It 'writes a lean Findings.md: count line, top issues, other issues, not checked, and no commands' {
+        $script:Markdown | Should -BeLike '*issues:** * high, * medium, * low, * info.*'
+        $top = $script:Markdown.IndexOf('## Top issues')
+        $other = $script:Markdown.IndexOf('## Other issues')
+        $notChecked = $script:Markdown.IndexOf('## Not checked')
+        $top | Should -BeGreaterThan 0
+        $other | Should -BeGreaterThan $top
+        $notChecked | Should -BeGreaterThan $other
+        $script:Markdown.Substring($top, $other - $top) | Should -BeLike '*Labels not integrated with SharePoint** (SPO-001)*What we found: EnableAIPIntegration is false.*Fix: *'
+        $script:Markdown.Substring($top, $other - $top) | Should -Not -BeLike '*(SPO-012)*'
+        $script:Markdown.Substring($other, $notChecked - $other) | Should -BeLike '*| Severity | Finding | Fix |*| Low | Sites unchanged for 180 days or more (SPO-012) |*'
+        foreach ($rule in @(Get-FindingRule -Path $script:RulesPath | Where-Object { $_.Command })) {
+            $script:Markdown.Contains($rule.Command) | Should -BeFalse -Because ('{0} has a command, and Findings.md shows none' -f $rule.Id)
+        }
+        $script:Markdown.TrimEnd() | Should -BeLike '*Findings.xlsx*'
     }
 
     It 'matches the committed contoso Findings.csv and Findings.md' {
-        $markdown = ConvertTo-FindingMarkdown -Results $script:Exported -TenantName 'contoso' -TemplatePath $script:TemplatePath -GeneratedUtc '2026-12-01T00:00:00Z'
+        $markdown = ConvertTo-FindingMarkdown -Results $script:Exported -TenantName 'contoso' -TemplatePath $script:TemplatePath -GeneratedUtc '2026-12-01T00:00:00Z' -Version '0.0.0-test'
         $expectedMarkdown = ([System.IO.File]::ReadAllText((Join-Path -Path $script:ExpectedFolder -ChildPath 'Findings.md'))).TrimStart([char]0xFEFF) -replace "`r`n", "`n"
         ($markdown.TrimEnd() + "`n") | Should -BeExactly $expectedMarkdown
         $actualCsv = ([System.IO.File]::ReadAllText((Join-Path -Path $script:ReportRun -ChildPath 'Findings.csv'))).TrimStart([char]0xFEFF) -replace "`r`n", "`n"
@@ -483,30 +730,42 @@ Describe 'Reports' {
         ConvertTo-MarkdownText -Text "two`r`nlines" | Should -BeExactly 'two lines'
     }
 
-    It 'caps evidence at 25 lines in Findings.md and 50 in Findings.csv' {
+    It 'shows 10 evidence items inline, then a count that points to the Evidence sheet' {
+        $evidence = @(1..60 | ForEach-Object { Get-EvidenceItem -Item ('site {0}' -f $_) -Detail '' })
         $result = [pscustomobject]@{
-            Id = 'TST-001'; Severity = 'Low'; Status = 'Fired'; Title = 'Many'; Source = 'raw/SharePoint/SPOSites.csv'; Detail = ''
-            Evidence = [string[]]@(1..60 | ForEach-Object { 'site {0}' -f $_ }); Impact = 'i'; Recommendation = 'r'; Phase = 'p'
+            Id = 'TST-001'; Severity = 'Low'; Area = 'SharePoint'; Effort = 'Quick'; Status = 'Fired'; DisplayStatus = 'Issue'; Title = 'Many'; Found = '60 sites.'
+            Source = 'raw/Joined/Sites.csv'; Detail = ''; Evidence = $evidence; Impact = 'i'; Fix = 'f'; Command = ''; Capability = ''; Phase = 'p'
         }
-        $markdown = ConvertTo-FindingMarkdown -Results @($result) -TenantName 'contoso' -TemplatePath $script:TemplatePath -GeneratedUtc 'now'
-        $markdown | Should -BeLike '*- site 25*...and 35 more*'
-        $markdown | Should -Not -BeLike '*- site 26*'
         $row = @(ConvertTo-FindingCsvRow -Results @($result))[0]
         $row.EvidenceCount | Should -Be 60
-        $row.Evidence | Should -BeLike '*site 50 | ...and 10 more'
+        $row.Evidence | Should -BeLike 'site 1 | *site 10 | plus 50 more (see Evidence sheet)'
+        $row.Evidence | Should -Not -BeLike '*site 11*'
+        @(ConvertTo-FindingEvidenceRow -Results @($result)).Count | Should -Be 60
     }
 
-    It 'lists rules that were not evaluated, and states when none fired' {
+    It 'writes findings/RuleId.csv with the full evidence of each issue, and removes stale ones' {
+        $folder = Join-Path -Path $script:ReportRun -ChildPath 'findings'
+        $files = @(Get-ChildItem -LiteralPath $folder -File -Filter '*-*.csv' | ForEach-Object { $_.BaseName } | Sort-Object)
+        $files | Should -Be @($script:ExpectedFired['contoso'] | Sort-Object)
+        Test-Path -LiteralPath (Join-Path -Path $folder -ChildPath 'AUD-001.csv') | Should -BeFalse
+        Test-Path -LiteralPath (Join-Path -Path $folder -ChildPath 'notes.csv') | Should -BeTrue
+        $rows = @(Import-Csv -LiteralPath (Join-Path -Path $folder -ChildPath 'LBL-001.csv'))
+        $rows.Count | Should -Be 11
+        @($rows[0].PSObject.Properties.Name) | Should -Be @('RuleId', 'Finding', 'Item', 'Detail')
+    }
+
+    It 'lists rules that were not checked, and states when no issue is high' {
         $empty = Join-Path -Path $TestDrive -ChildPath 'empty-report'
         New-Item -ItemType Directory -Path $empty -Force | Out-Null
         $null = Export-FindingReport -RunFolder $empty -TenantName 'contoso'
         $text = [System.IO.File]::ReadAllText((Join-Path -Path $empty -ChildPath 'Findings.md'))
-        $text | Should -BeLike '*No findings fired.*'
-        $text | Should -BeLike '*- SPO-001 (High, not evaluated)*'
+        $text | Should -BeLike '*No high severity issues.*'
+        $text | Should -BeLike '*- SPO-001 (Not checked): Labels not integrated with SharePoint.*'
     }
 
-    It 'writes no em dash in either report' {
-        foreach ($file in @('Findings.md', 'Findings.csv')) {
+    It 'writes no em dash in any report file' {
+        $files = @('Findings.md', 'Findings.csv') + @(Get-ChildItem -LiteralPath (Join-Path -Path $script:ReportRun -ChildPath 'findings') -File | ForEach-Object { 'findings/' + $_.Name })
+        foreach ($file in $files) {
             @(Get-EmDashMatch -Path (Join-Path -Path $script:ReportRun -ChildPath $file) -IncludeEscapes) | Should -BeNullOrEmpty -Because $file
         }
     }

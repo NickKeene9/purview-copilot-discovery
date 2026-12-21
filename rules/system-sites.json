@@ -1,0 +1,18 @@
+{
+  "_comment": [
+    "Site templates that SharePoint creates and manages itself. The join step marks these sites IsSystemSite, and the site rules (SPO-009, SPO-011, SPO-012, SPO-013) leave them out, so they are not reported as ownerless, stale, or overshared.",
+    "TEAMCHANNEL sites are private and shared channel sites: their owners and membership come from the parent team.",
+    "The root site (https://<tenant>.sharepoint.com/) is never a system site, whatever its template.",
+    "VERIFY: add any other template a live run shows as tenant plumbing rather than a site people use."
+  ],
+  "templates": [
+    "SRCHCEN#0",
+    "SPSMSITEHOST#0",
+    "APPCATALOG#0",
+    "RedirectSite#0",
+    "POINTPUBLISHINGHUB#0",
+    "POINTPUBLISHINGTOPIC#0",
+    "TEAMCHANNEL#0",
+    "TEAMCHANNEL#1"
+  ]
+}

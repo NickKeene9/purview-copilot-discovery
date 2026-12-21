@@ -8,7 +8,7 @@
     PowerShellVersion = '5.1'
     FunctionsToExport = @(
         'Connect-ExchangeOnline', 'Connect-IPPSSession', 'Disconnect-ExchangeOnline',
-        'Get-AdminAuditLogConfig', 'Get-IRMConfiguration', 'Get-DistributionGroup', 'Get-DistributionGroupMember',
+        'Get-AdminAuditLogConfig', 'Get-IRMConfiguration', 'Get-PolicyConfig', 'Get-DistributionGroup', 'Get-DistributionGroupMember',
         'Get-Label', 'Get-LabelPolicy', 'Get-DlpCompliancePolicy', 'Get-DlpComplianceRule',
         'Get-AutoSensitivityLabelPolicy', 'Get-AutoSensitivityLabelRule', 'Get-DlpSensitiveInformationType',
         'Get-RetentionCompliancePolicy', 'Get-RetentionComplianceRule',

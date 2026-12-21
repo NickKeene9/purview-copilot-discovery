@@ -6,6 +6,38 @@ All notable changes to this project are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-21
+
+Fixes from the first live run, a remediation workbook, and new rules.
+
+### Added
+
+- `rules/license-map.json`: capabilities (CopilotDlp, AutoLabeling, TeamsDlp, AuditPremium, SensitivityLabelsBasic, DlpExchangeSpoOdb, EntraP1), each with the service plans that unlock it. Every entry is marked `verified: false` until it is checked against Microsoft's service description.
+- `raw/Licensing/Capabilities.csv`: each capability, whether the tenant has it, and the matching plans. LIC-003, LIC-004, and the dynamic group rule read plans through the map.
+- `NotLicensed` data point result. A collector skips a cmdlet when Capabilities.csv says the tenant lacks the capability, and an error that matches a "not licensed" pattern (`Test-NotLicensedError` in `lib/Common.psm1`, patterns marked `# VERIFY:`) is recorded as `NotLicensed` with the raw error kept. A section with only `Success` and `NotLicensed` data points is `Success`. Findings show "Not licensed" and never say "failed".
+- `lib/OutputColumns.json`: one registry of the columns of every raw CSV, so a data point with zero rows writes a header-only file and is `Success` with 0 rows, not a failure.
+- `raw/Licensing/GroupOwners.csv` (Microsoft 365 group owners, owner count, member and guest counts) and `raw/Licensing/Guests.csv` (guest accounts, without last sign-in).
+- `raw/Purview/PolicyConfig.csv` from `Get-PolicyConfig`.
+- `lib/Join.psm1` and `raw/Joined/Sites.csv`: SharePoint sites joined with group owners, with `IsSystemSite`, `EffectiveOwner`, and `IsOwnerless`. `rules/system-sites.json` lists the system site templates and URL patterns.
+- `-ReportOnly` with `-ResumeFolder`: rebuilds the join, findings, workbook, and packaging from an existing run folder with no sign-in and no collector. The tenant is read from `status/Run.json` or the folder name.
+- `Findings.xlsx` (`lib/Workbook.psm1`): Summary, Findings, Evidence, Passed, and Not checked sheets, with severity fills, a Status list (Open, In progress, Done, Accepted risk), Owner and Notes columns, frozen headers, filters, and print settings. Written through ImportExcel's EPPlus library, cell values only, so tenant text that starts with `=` never becomes a formula. ImportExcel is optional: preflight reports it, `-InstallMissing` installs it, and without it the run warns once with the install command.
+- `findings/<RuleId>.csv`: every evidence item for each fired rule. Inline evidence is capped at 10 items, then "plus N more (see Evidence sheet)".
+- New rules: SPO-013, SPO-014, SPO-015, DLP-008, DLP-009, DLP-010, DLP-011, DLP-012, LBL-008, LBL-009, LBL-010, LBL-011, RET-001, RET-002, IRM-001, ID-001 (47 rules in all).
+- Named checks `Test-CopilotDlpEnforcement`, `Test-DisabledRuleInEnabledPolicy`, `Test-DlpSitCoverage`, `Test-HighlyConfidentialOrgWideAccess`, `Test-LabelPolicyDefault`, and `Test-RetentionLocationCoverage`.
+- A `variant` findings scenario, and `tests/Columns.Tests.ps1`, `tests/Join.Tests.ps1`, `tests/Workbook.Tests.ps1`.
+
+### Changed
+
+- Rules use a plain-language schema: a title of 8 words or fewer, one-sentence `impact` and `fix` of 25 words or fewer, a separate `command`, `area` and `effort` values, and `found` and `pass` text. `recommendation` is gone. Tests enforce the limits.
+- `Findings.md` is a short read (counts, top issues, other issues, not checked). `Findings.csv` keeps every field.
+- SPO-011 fires only for non-system sites with no effective owner, or a group with 0 owners. SPO-009, SPO-010, and SPO-012 skip system sites.
+- DLP-006 now means no Copilot location policy at all. DLP-008 covers Copilot policies that exist but only in test mode, or only as a Microsoft default policy.
+- LBL-005 reads only label policies: `Get-LabelPolicy` output is filtered to sensitivity label policies, and other policy types are reported, not mixed in.
+- Summary finding counts add Not licensed, Not checked, and Passed rows.
+- `-TenantName` and `-AdminUpn` may be empty only with `-ReportOnly`.
+
+## [0.1.0] - 2026-12-21
+
 ### Added
 
 - `docs/Roles.md`: sign-ins and roles for each section, least-privilege equivalents, the Graph consent prompt, the Content Explorer List Viewer requirement, and the roles for each manual step.

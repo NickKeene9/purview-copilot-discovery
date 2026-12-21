@@ -38,25 +38,6 @@ $script:GuidPattern = '(?i)^\{?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[
 
 #region General helpers
 
-# Fixed columns of each CSV, in order. Used for the header of an empty file. Location columns are
-# added after these, one per location property found on the objects.
-$script:FileColumns = @{
-    'Labels.csv'                    = @('Path', 'DisplayName', 'Name', 'Guid', 'ImmutableId', 'ParentId', 'ParentPath', 'Priority', 'ContentType', 'Disabled', 'IsParent', 'IsSubLabel', 'HasEncryption', 'EncryptionType', 'RemovesProtection', 'RightsDefinitions', 'RightsIdentities', 'OfflineAccessDays', 'ContentExpiration', 'TemplateId', 'HeaderText', 'FooterText', 'WatermarkText', 'HasLegacyOwnerEntry', 'LabelActionTypes', 'Reference')
-    'LabelPolicies.csv'             = @('Name', 'Guid', 'Mode', 'Enabled', 'Priority', 'LabelCount', 'Labels', 'ExchangeLocation', 'ExchangeLocationException', 'ModernGroupLocation', 'ModernGroupLocationException')
-    'LabelPolicySettings.csv'       = @('Policy', 'Key', 'Value', 'ResolvedLabel', 'Present', 'IsHighlighted')
-    'DlpPolicies.csv'               = @('Name', 'Guid', 'Mode', 'Enabled', 'Workload', 'Priority', 'AppliesToCopilot', 'CreatedBy', 'WhenCreated', 'LastModifiedBy', 'Locations')
-    'DlpRules.csv'                  = @('ParentPolicyName', 'Name', 'Guid', 'Disabled', 'Priority', 'SensitiveInformationTypes', 'SensitiveTypeCount', 'UsesAdvancedRule', 'AccessScope', 'BlockAccess', 'BlockAccessScope', 'RestrictAccess', 'NotifyUser', 'NotifyPolicyTipCustomText', 'GenerateIncidentReport', 'IncidentReportContent', 'ReportSeverityLevel', 'GenerateAlert', 'NotifyAllowOverride', 'OverridesAllowed')
-    'DlpRules_LabelCheck.csv'       = @('ParentPolicyName', 'Rule', 'ReferencesLabels', 'ReferencedLabelCount', 'ReferencedLabels')
-    'AutoLabelPolicies.csv'         = @('Name', 'Guid', 'Mode', 'Enabled', 'Workload', 'Priority', 'LabelApplied')
-    'AutoLabelRules.csv'            = @('ParentPolicyName', 'Name', 'Guid', 'Disabled', 'Priority', 'Workload', 'SensitiveInformationTypes', 'SensitiveTypeCount', 'UsesAdvancedRule', 'OtherConditions')
-    'CustomSITs.csv'                = @('Name', 'Id', 'Publisher', 'Type', 'RecommendedConfidence', 'RulePackId', 'Description')
-    'RetentionPolicies.csv'         = @('Name', 'Guid', 'Enabled', 'Mode', 'Workload', 'DistributionStatus')
-    'RetentionRules.csv'            = @('Policy', 'Name', 'Guid', 'Mode', 'Disabled', 'Workload', 'RetentionDuration', 'RetentionDurationDisplayHint', 'RetentionComplianceAction', 'ExpirationDateOption', 'ApplyComplianceTag', 'PublishComplianceTag')
-    'AuditConfig.csv'               = @('UnifiedAuditLogIngestionEnabled', 'AdminAuditLogEnabled', 'Source')
-    'IRMConfig.csv'                 = @('AzureRMSLicensingEnabled', 'SimplifiedClientAccessEnabled', 'DecryptAttachmentsForEncryptOnly', 'InternalLicensingEnabled')
-    'MailEnabledSecurityGroups.csv' = @('Name', 'DisplayName', 'PrimarySmtpAddress', 'ExternalDirectoryObjectId', 'HiddenFromAddressListsEnabled', 'MemberJoinRestriction', 'ManagedBy', 'MemberCount', 'MemberCountError')
-}
-
 function Get-PurviewColumn {
     <#
     .SYNOPSIS
@@ -71,8 +52,9 @@ function Get-PurviewColumn {
     param(
         [Parameter(Mandatory = $true)][string]$File
     )
-    if (-not $script:FileColumns.ContainsKey($File)) { throw ('No column list for {0}.' -f $File) }
-    [string[]]$script:FileColumns[$File]
+    # The lists live in lib\OutputColumns.json. Location columns are added after these, one per
+    # location property found on the objects.
+    Get-OutputColumn -Section 'Purview' -File $File
 }
 
 
@@ -688,7 +670,7 @@ function ConvertTo-LabelPolicyRow {
         [AllowNull()][AllowEmptyCollection()][object[]]$Policies,
         [Parameter(Mandatory = $true)]$Lookup
     )
-    foreach ($policy in @($Policies | Where-Object { $null -ne $_ })) {
+    foreach ($policy in @($Policies | Where-Object { Test-LabelPolicyObject -Policy $_ })) {
         $labels = @(Get-PropertyValue -InputObject $policy -Name 'Labels' -Default @() | Where-Object { $_ })
         [pscustomobject][ordered]@{
             Name                         = [string](Get-PropertyValue -InputObject $policy -Name 'Name')
@@ -702,6 +684,53 @@ function ConvertTo-LabelPolicyRow {
             ExchangeLocationException    = ConvertTo-LocationText -Value (Get-PropertyValue -InputObject $policy -Name 'ExchangeLocationException')
             ModernGroupLocation          = ConvertTo-LocationText -Value (Get-PropertyValue -InputObject $policy -Name 'ModernGroupLocation')
             ModernGroupLocationException = ConvertTo-LocationText -Value (Get-PropertyValue -InputObject $policy -Name 'ModernGroupLocationException')
+        }
+    }
+}
+
+function Test-LabelPolicyObject {
+    <#
+    .SYNOPSIS
+        True when an object from Get-LabelPolicy is a sensitivity label policy.
+    .DESCRIPTION
+        A first live run showed a DLP policy name in LabelPolicySettings.csv. The policy name
+        is read from the Get-LabelPolicy object itself, so this guard keeps any object whose
+        Type says it is not a label policy out of the label policy files. An object with no
+        Type is kept.
+        # VERIFY: the Type value on real Get-LabelPolicy output (expected PublishedSensitivityLabel).
+    .PARAMETER Policy
+        One Get-LabelPolicy object.
+    .EXAMPLE
+        @($policies | Where-Object { Test-LabelPolicyObject -Policy $_ })
+    #>
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param(
+        [AllowNull()]$Policy
+    )
+    if ($null -eq $Policy) { return $false }
+    $type = [string](Get-PropertyValue -InputObject $Policy -Name 'Type')
+    if (-not $type) { return $true }
+    return ($type -like '*Label*')
+}
+
+function Get-NonLabelPolicyName {
+    <#
+    .SYNOPSIS
+        Returns 'Name (Type)' for each object from Get-LabelPolicy that is not a label policy.
+    .PARAMETER Policies
+        Get-LabelPolicy objects.
+    .EXAMPLE
+        Get-NonLabelPolicyName -Policies $policies
+    #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    param(
+        [AllowNull()][AllowEmptyCollection()][object[]]$Policies
+    )
+    foreach ($policy in @($Policies | Where-Object { $null -ne $_ })) {
+        if (-not (Test-LabelPolicyObject -Policy $policy)) {
+            '{0} ({1})' -f (Get-PropertyValue -InputObject $policy -Name 'Name'), (Get-PropertyValue -InputObject $policy -Name 'Type')
         }
     }
 }
@@ -728,7 +757,8 @@ function ConvertTo-LabelPolicySettingRow {
         [AllowNull()][AllowEmptyCollection()][object[]]$Policies,
         [Parameter(Mandatory = $true)]$Lookup
     )
-    foreach ($policy in @($Policies | Where-Object { $null -ne $_ })) {
+    foreach ($policy in @($Policies | Where-Object { Test-LabelPolicyObject -Policy $_ })) {
+        # The policy name comes from the Get-LabelPolicy object, never from another cmdlet's output.
         $name = [string](Get-PropertyValue -InputObject $policy -Name 'Name')
         $settings = ConvertTo-SettingTable -InputObject (Get-PropertyValue -InputObject $policy -Name 'Settings')
         # VERIFY: whether advanced settings also appear in a separate property. Settings is read; AdvancedSettings is added when present.
@@ -1366,6 +1396,41 @@ function ConvertTo-IrmConfigRow {
     }
 }
 
+function ConvertTo-PolicyConfigRow {
+    <#
+    .SYNOPSIS
+        Builds PolicyConfig.csv from Get-PolicyConfig: the label co-authoring setting.
+    .DESCRIPTION
+        EnableLabelCoauth turns on co-authoring and AutoSave for files encrypted with
+        sensitivity labels. A property the object does not have is left blank and named in
+        MissingProperties, so LBL-011 does not fire on a guess.
+        # VERIFY: Get-PolicyConfig returns EnableLabelCoauth and EnableSpoAipMigration.
+    .PARAMETER Config
+        Get-PolicyConfig output.
+    .EXAMPLE
+        ConvertTo-PolicyConfigRow -Config $config
+    #>
+    [CmdletBinding()]
+    [OutputType([pscustomobject])]
+    param(
+        [AllowNull()][AllowEmptyCollection()][object[]]$Config
+    )
+    $item = @($Config | Where-Object { $null -ne $_ }) | Select-Object -First 1
+    if ($null -eq $item) { throw 'Get-PolicyConfig returned nothing.' }
+    $row = [ordered]@{}
+    $missing = New-Object System.Collections.Generic.List[string]
+    foreach ($name in @('EnableLabelCoauth', 'EnableSpoAipMigration')) {
+        if ($null -eq $item.PSObject.Properties[$name]) {
+            $missing.Add($name)
+            $row[$name] = ''
+            continue
+        }
+        $row[$name] = ConvertTo-BoolValue -Value (Get-PropertyValue -InputObject $item -Name $name)
+    }
+    $row['MissingProperties'] = ($missing -join '; ')
+    [pscustomobject]$row
+}
+
 function ConvertTo-MailSecurityGroupRow {
     <#
     .SYNOPSIS
@@ -1430,6 +1495,9 @@ function Get-MailGroupKey {
 #endregion
 
 Export-ModuleMember -Function @(
+    'Test-LabelPolicyObject',
+    'Get-NonLabelPolicyName',
+    'ConvertTo-PolicyConfigRow',
     'Get-PurviewColumn',
     'Get-ObjectEntry',
     'Test-ComplexValue',

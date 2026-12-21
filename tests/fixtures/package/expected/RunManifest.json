@@ -116,13 +116,13 @@
     "Available": true,
     "Detail": "",
     "Counts": {
-      "High": 7,
-      "Medium": 9,
-      "Low": 3,
-      "Info": 4,
-      "Not evaluated": 0,
-      "Rule errors": 0,
-      "Did not fire": 8
+      "High": 11,
+      "Medium": 12,
+      "Low": 5,
+      "Info": 6,
+      "Not licensed": 0,
+      "Not checked": 0,
+      "Passed": 13
     }
   },
   "Invocations": [

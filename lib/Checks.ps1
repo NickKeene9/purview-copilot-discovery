@@ -23,6 +23,26 @@
 
 Set-StrictMode -Version 2.0
 
+function Get-EvidenceItem {
+    <#
+    .SYNOPSIS
+        Builds one evidence item: the thing found (Item) and what about it (Detail).
+    .PARAMETER Item
+        The site, policy, label, user, or setting the evidence is about.
+    .PARAMETER Detail
+        What was found about it, in a short phrase.
+    .EXAMPLE
+        Get-EvidenceItem -Item 'https://contoso.sharepoint.com/sites/HR' -Detail 'Anyone links allowed'
+    #>
+    [CmdletBinding()]
+    [OutputType([pscustomobject])]
+    param(
+        [AllowEmptyString()][string]$Item = '',
+        [AllowEmptyString()][string]$Detail = ''
+    )
+    [pscustomobject]@{ Item = $Item; Detail = $Detail }
+}
+
 function Get-CheckOutcome {
     <#
     .SYNOPSIS
@@ -30,23 +50,45 @@ function Get-CheckOutcome {
     .PARAMETER Fired
         True when the finding applies.
     .PARAMETER Evidence
-        One line per piece of evidence, taken from the data.
+        Evidence items (Get-EvidenceItem), or plain text lines, which become items with no detail.
     .PARAMETER Detail
-        One line that says what was checked, shown for findings that did not fire.
+        One line that says what was checked, kept for findings that did not fire.
+    .PARAMETER Summary
+        Optional short summary, used by a rule's found text as {summary}.
+    .PARAMETER Count
+        Optional count for {count} in a rule's found text. Default: the number of evidence items.
+    .PARAMETER Rows
+        Number of rows checked, for {rows} in a rule's found text.
+    .PARAMETER FirstRow
+        The first matching row, so a rule's found text can show its cells as {Column}.
     .EXAMPLE
-        Get-CheckOutcome -Fired $true -Evidence @('SPE_E3: 50 purchased, 42 assigned') -Detail '1 SKU checked.'
+        Get-CheckOutcome -Fired $true -Evidence @(Get-EvidenceItem -Item 'SPE_E3' -Detail '50 purchased, 42 assigned') -Detail '1 SKU checked.'
     #>
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param(
         [Parameter(Mandatory = $true)][bool]$Fired,
-        [AllowNull()][AllowEmptyCollection()][string[]]$Evidence = @(),
-        [string]$Detail = ''
+        [AllowNull()][AllowEmptyCollection()][object[]]$Evidence = @(),
+        [string]$Detail = '',
+        [string]$Summary = '',
+        [int]$Count = -1,
+        [int]$Rows = -1,
+        [AllowNull()]$FirstRow = $null
     )
+    $items = foreach ($entry in @($Evidence | Where-Object { $null -ne $_ })) {
+        if ($entry -is [string]) { Get-EvidenceItem -Item $entry }
+        else { Get-EvidenceItem -Item ([string](Get-PropertyValue -InputObject $entry -Name 'Item')) -Detail ([string](Get-PropertyValue -InputObject $entry -Name 'Detail')) }
+    }
+    $items = @($items)
+    if ($Count -lt 0) { $Count = $items.Count }
     [pscustomobject]@{
         Fired    = $Fired
-        Evidence = [string[]]@($Evidence | Where-Object { $null -ne $_ })
+        Evidence = $items
         Detail   = $Detail
+        Summary  = $Summary
+        Count    = $Count
+        Rows     = $Rows
+        FirstRow = $FirstRow
     }
 }
 
@@ -225,11 +267,11 @@ function Test-PurviewSuiteSeatMismatch {
         if ($purchased -ne $assigned) {
             $gap = 'unassigned'
             if ($assigned -gt $purchased) { $gap = 'assigned beyond purchased' }
-            '{0}: {1} purchased (enabled), {2} assigned, {3} {4}' -f $sku.SkuPartNumber, $purchased, $assigned, [Math]::Abs($purchased - $assigned), $gap
+            Get-EvidenceItem -Item $sku.SkuPartNumber -Detail ('{0} purchased (enabled), {1} assigned, {2} {3}' -f $purchased, $assigned, [Math]::Abs($purchased - $assigned), $gap)
         }
     }
     $evidence = @($evidence)
-    Get-CheckOutcome -Fired ($evidence.Count -gt 0) -Evidence $evidence -Detail ('{0} Purview Suite SKU(s) checked; seats match.' -f $suite.Count)
+    Get-CheckOutcome -Fired ($evidence.Count -gt 0) -Evidence $evidence -Rows $suite.Count -Detail ('{0} Purview Suite SKU(s) checked; seats match.' -f $suite.Count)
 }
 
 function Test-PublishedLabelCount {
@@ -273,11 +315,14 @@ function Test-PublishedLabelCount {
     $count = $published.Count
     $fired = ($count -gt $max) -or ($subLabels.Count -gt 0)
 
-    $evidence = New-Object System.Collections.Generic.List[string]
-    $evidence.Add(('{0} label(s) published in {1} enabled label policy(ies) (more than {2} fires this finding).' -f $count, $enabled.Count, $max))
-    foreach ($row in $subLabels) { $evidence.Add(('Published sub-label: {0}' -f (Get-LabelRowReference -Row $row))) }
-    foreach ($guid in $unresolved) { $evidence.Add(('Published GUID not in Labels.csv: {0}' -f $guid)) }
-    Get-CheckOutcome -Fired $fired -Evidence $evidence.ToArray() -Detail ('{0} label(s) published, no sub-labels.' -f $count)
+    $evidence = foreach ($key in @($published.Keys)) {
+        $row = $published[$key]
+        if ($null -eq $row) { Get-EvidenceItem -Item $key -Detail 'Published, but not in Labels.csv' }
+        elseif ((ConvertTo-BoolValue -Value $row.IsSubLabel) -eq $true) { Get-EvidenceItem -Item (Get-LabelRowReference -Row $row) -Detail 'Published sub-label' }
+        else { Get-EvidenceItem -Item (Get-LabelRowReference -Row $row) -Detail 'Published' }
+    }
+    $summary = '{0} labels published ({1} sub-labels) in {2} enabled label policies' -f $count, $subLabels.Count, $enabled.Count
+    Get-CheckOutcome -Fired $fired -Evidence @($evidence) -Summary $summary -Count $count -Detail ('{0} label(s) published, no sub-labels.' -f $count)
 }
 
 function Test-DefaultSubLabel {
@@ -310,7 +355,7 @@ function Test-DefaultSubLabel {
         if (-not $index.ContainsKey($guid)) { continue }
         $row = $index[$guid]
         if ((ConvertTo-BoolValue -Value $row.IsSubLabel) -eq $true) {
-            '{0}: {1} = {2}' -f $setting.Policy, $setting.Key, (Get-LabelRowReference -Row $row)
+            Get-EvidenceItem -Item ([string]$setting.Policy) -Detail ('{0} = {1}' -f $setting.Key, (Get-LabelRowReference -Row $row))
         }
     }
     $evidence = @($evidence)
@@ -359,7 +404,7 @@ function Test-HighlyConfidentialIndividualAccess {
                 ($_ -like '*@*') -and ($_ -ne 'IPC_USER_ID_OWNER') -and (-not $groupAddresses.ContainsKey($_.ToLowerInvariant()))
             })
         if ($individuals.Count -gt 0) {
-            '{0}: {1} (not mail-enabled security groups)' -f (Get-LabelRowReference -Row $label), ($individuals -join ', ')
+            Get-EvidenceItem -Item (Get-LabelRowReference -Row $label) -Detail ('Encrypted to {0} (not mail-enabled security groups)' -f ($individuals -join ', '))
         }
     }
     $evidence = @($evidence)
@@ -394,7 +439,7 @@ function Test-DlpIncidentReportContent {
         $content = @(Get-TextList -Text ([string]$rule.IncidentReportContent))
         $hits = @($content | Where-Object { $values -contains $_ })
         if ($hits.Count -gt 0) {
-            '{0} / {1}: reports to {2}, content {3}' -f $rule.ParentPolicyName, $rule.Name, $rule.GenerateIncidentReport, ($content -join ', ')
+            Get-EvidenceItem -Item ('{0} / {1}' -f $rule.ParentPolicyName, $rule.Name) -Detail ('Reports to {0} with {1}' -f $rule.GenerateIncidentReport, ($content -join ', '))
         }
     }
     $evidence = @($evidence)
@@ -408,9 +453,9 @@ function Test-SensitiveSiteExternalSharing {
     .DESCRIPTION
         A keyword matches at the start of a word: 'Exec' matches ExecLeadership and Executive,
         'HR' matches HR-Contracts but not Chrome. Matching ignores case. OneDrive personal
-        sites are skipped.
+        sites and system sites are skipped.
     .PARAMETER Sources
-        Needs SharePoint/SPOSites.csv.
+        Needs Joined/Sites.csv.
     .PARAMETER Parameters
         keywords: the sensitive keywords.
     .EXAMPLE
@@ -424,11 +469,11 @@ function Test-SensitiveSiteExternalSharing {
     )
     $keywords = @(@(Get-RuleParameter -Parameters $Parameters -Name 'keywords' -Default @()) | ForEach-Object { [string]$_ } | Where-Object { $_ })
     if ($keywords.Count -eq 0) { throw 'SPO-010 needs at least one keyword in parameters.keywords.' }
-    $sites = @(Get-CheckSourceRow -Sources $Sources -Source 'SharePoint/SPOSites.csv' -Columns 'Url', 'Title', 'IsPersonalSite', 'AllowsExternalSharing', 'SharingCapability')
+    $sites = @(Get-CheckSourceRow -Sources $Sources -Source 'Joined/Sites.csv' -Columns 'Url', 'Title', 'IsPersonalSite', 'IsSystemSite', 'AllowsExternalSharing', 'SharingCapability')
     $pattern = '(?<![A-Za-z])(' + (($keywords | ForEach-Object { [regex]::Escape($_) }) -join '|') + ')'
     $regex = New-Object System.Text.RegularExpressions.Regex -ArgumentList $pattern, ([System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
 
-    $shared = @($sites | Where-Object { ((ConvertTo-BoolValue -Value $_.IsPersonalSite) -ne $true) -and ((ConvertTo-BoolValue -Value $_.AllowsExternalSharing) -eq $true) })
+    $shared = @($sites | Where-Object { ((ConvertTo-BoolValue -Value $_.IsPersonalSite) -ne $true) -and ((ConvertTo-BoolValue -Value $_.IsSystemSite) -ne $true) -and ((ConvertTo-BoolValue -Value $_.AllowsExternalSharing) -eq $true) })
     $evidence = foreach ($site in $shared) {
         $url = [string]$site.Url
         # Match on the path only, so the tenant host name never matches a keyword.
@@ -441,11 +486,293 @@ function Test-SensitiveSiteExternalSharing {
             if ($found -notcontains $word) { $found += $word }
         }
         if ($found.Count -gt 0) {
-            '{0} ({1}; sharing {2}; keyword {3})' -f $url, $site.Title, $site.SharingCapability, ($found -join ', ')
+            Get-EvidenceItem -Item $url -Detail ('{0}; sharing {1}; keyword {2}' -f $site.Title, $site.SharingCapability, ($found -join ', '))
         }
     }
     $evidence = @($evidence)
     Get-CheckOutcome -Fired ($evidence.Count -gt 0) -Evidence $evidence -Detail ('{0} site(s) with external sharing checked; none has a sensitive keyword.' -f $shared.Count)
+}
+
+function Get-EnabledPolicyName {
+    <#
+    .SYNOPSIS
+        Returns a lookup of DLP policy names that are enabled (not switched off).
+    .PARAMETER Policies
+        DlpPolicies.csv rows.
+    .EXAMPLE
+        $enabled = Get-EnabledPolicyName -Policies $policies
+    #>
+    [CmdletBinding()]
+    [OutputType([hashtable])]
+    param(
+        [AllowNull()][AllowEmptyCollection()][object[]]$Policies
+    )
+    $names = @{}
+    foreach ($policy in @($Policies | Where-Object { $null -ne $_ })) {
+        if ((ConvertTo-BoolValue -Value $policy.Enabled) -eq $true) { $names[[string]$policy.Name] = $policy }
+    }
+    return $names
+}
+
+function Test-CopilotDlpEnforcement {
+    <#
+    .SYNOPSIS
+        DLP-008: fires when the only enabled Copilot DLP coverage is in test or simulation mode,
+        or is only a Microsoft-created default policy.
+    .DESCRIPTION
+        Does not fire when no enabled policy covers Copilot at all (DLP-006 covers that). A
+        policy counts as enforcing when its Mode is in enforceModes and it is not a default
+        policy. A default policy is one whose CreatedBy or LastModifiedBy is in
+        defaultCreators, or whose name matches defaultNamePatterns.
+        # VERIFY: the Mode values for test and simulation, and how Microsoft-created default
+        # Copilot DLP policies are named and attributed in CreatedBy and LastModifiedBy.
+    .PARAMETER Sources
+        Needs Purview/DlpPolicies.csv.
+    .PARAMETER Parameters
+        enforceModes, defaultCreators, defaultNamePatterns.
+    .EXAMPLE
+        Test-CopilotDlpEnforcement -Sources $sources -Parameters $rule.Parameters
+    #>
+    [CmdletBinding()]
+    [OutputType([pscustomobject])]
+    param(
+        [Parameter(Mandatory = $true)][hashtable]$Sources,
+        [AllowNull()]$Parameters
+    )
+    $enforceModes = @(@(Get-RuleParameter -Parameters $Parameters -Name 'enforceModes' -Default @('Enable')) | ForEach-Object { [string]$_ })
+    $creators = @(@(Get-RuleParameter -Parameters $Parameters -Name 'defaultCreators' -Default @('Microsoft Corporation')) | ForEach-Object { [string]$_ })
+    $namePatterns = @(@(Get-RuleParameter -Parameters $Parameters -Name 'defaultNamePatterns' -Default @()) | ForEach-Object { [string]$_ })
+    $policies = @(Get-CheckSourceRow -Sources $Sources -Source 'Purview/DlpPolicies.csv' -Columns 'Name', 'Mode', 'Enabled', 'AppliesToCopilot', 'CreatedBy', 'LastModifiedBy')
+    $copilot = @($policies | Where-Object { ((ConvertTo-BoolValue -Value $_.Enabled) -eq $true) -and ((ConvertTo-BoolValue -Value $_.AppliesToCopilot) -eq $true) })
+    if ($copilot.Count -eq 0) { return (Get-CheckOutcome -Fired $false -Detail 'No enabled policy covers Copilot (see DLP-006).') }
+
+    $enforcing = 0
+    $evidence = foreach ($policy in $copilot) {
+        $name = [string]$policy.Name
+        $isDefault = ($creators -contains [string]$policy.CreatedBy) -or ($creators -contains [string]$policy.LastModifiedBy) -or
+            (@($namePatterns | Where-Object { $name -like $_ }).Count -gt 0)
+        $isEnforced = $enforceModes -contains [string]$policy.Mode
+        if ($isEnforced -and -not $isDefault) { $enforcing++; continue }
+        $why = @()
+        if (-not $isEnforced) { $why += ('mode {0}' -f $policy.Mode) }
+        if ($isDefault) { $why += 'Microsoft-created default policy' }
+        Get-EvidenceItem -Item $name -Detail ($why -join '; ')
+    }
+    $evidence = @($evidence)
+    Get-CheckOutcome -Fired ($enforcing -eq 0) -Evidence $evidence -Rows $copilot.Count -Detail ('{0} of {1} Copilot DLP policies enforce.' -f $enforcing, $copilot.Count)
+}
+
+function Test-DisabledRuleInEnabledPolicy {
+    <#
+    .SYNOPSIS
+        DLP-009: fires when a disabled rule sits in an enabled DLP policy.
+    .PARAMETER Sources
+        Needs Purview/DlpRules.csv and Purview/DlpPolicies.csv.
+    .PARAMETER Parameters
+        Not used.
+    .EXAMPLE
+        Test-DisabledRuleInEnabledPolicy -Sources $sources
+    #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSReviewUnusedParameter', 'Parameters', Justification = 'Every check has the same parameters.')]
+    [CmdletBinding()]
+    [OutputType([pscustomobject])]
+    param(
+        [Parameter(Mandatory = $true)][hashtable]$Sources,
+        [AllowNull()]$Parameters
+    )
+    $enabled = Get-EnabledPolicyName -Policies @(Get-CheckSourceRow -Sources $Sources -Source 'Purview/DlpPolicies.csv' -Columns 'Name', 'Enabled')
+    $rules = @(Get-CheckSourceRow -Sources $Sources -Source 'Purview/DlpRules.csv' -Columns 'ParentPolicyName', 'Name', 'Disabled')
+    $inEnabled = @($rules | Where-Object { $enabled.ContainsKey([string]$_.ParentPolicyName) })
+    $evidence = foreach ($rule in $inEnabled) {
+        if ((ConvertTo-BoolValue -Value $rule.Disabled) -eq $true) {
+            Get-EvidenceItem -Item ('{0} / {1}' -f $rule.ParentPolicyName, $rule.Name) -Detail 'Rule disabled in an enabled policy'
+        }
+    }
+    $evidence = @($evidence)
+    Get-CheckOutcome -Fired ($evidence.Count -gt 0) -Evidence $evidence -Rows $inEnabled.Count -Detail ('{0} rule(s) in enabled policies checked; none is disabled.' -f $inEnabled.Count)
+}
+
+function Test-DlpSitCoverage {
+    <#
+    .SYNOPSIS
+        DLP-010, DLP-011, DLP-012: fires when no enabled rule in an enabled DLP policy references
+        any sensitive information type that matches sitPatterns.
+    .DESCRIPTION
+        Matches the type names in DlpRules.csv SensitiveInformationTypes, which lists each type
+        as 'Name (min, max, confidence)'. Types used only inside an advanced rule are read from
+        that column too when the collector could parse them.
+        # VERIFY: the built-in type names in the tenant (they can be renamed between releases).
+    .PARAMETER Sources
+        Needs Purview/DlpRules.csv and Purview/DlpPolicies.csv.
+    .PARAMETER Parameters
+        sitPatterns: wildcard patterns for the type names. label: what the types are, for the evidence.
+    .EXAMPLE
+        Test-DlpSitCoverage -Sources $sources -Parameters @{ sitPatterns = @('U.S. Social Security Number*'); label = 'U.S. SSN' }
+    #>
+    [CmdletBinding()]
+    [OutputType([pscustomobject])]
+    param(
+        [Parameter(Mandatory = $true)][hashtable]$Sources,
+        [AllowNull()]$Parameters
+    )
+    $patterns = @(@(Get-RuleParameter -Parameters $Parameters -Name 'sitPatterns' -Default @()) | ForEach-Object { [string]$_ } | Where-Object { $_ })
+    if ($patterns.Count -eq 0) { throw 'This check needs at least one pattern in parameters.sitPatterns.' }
+    $label = [string](Get-RuleParameter -Parameters $Parameters -Name 'label' -Default 'these types')
+    $enabled = Get-EnabledPolicyName -Policies @(Get-CheckSourceRow -Sources $Sources -Source 'Purview/DlpPolicies.csv' -Columns 'Name', 'Enabled')
+    $rules = @(Get-CheckSourceRow -Sources $Sources -Source 'Purview/DlpRules.csv' -Columns 'ParentPolicyName', 'Name', 'Disabled', 'SensitiveInformationTypes')
+    $active = @($rules | Where-Object { $enabled.ContainsKey([string]$_.ParentPolicyName) -and ((ConvertTo-BoolValue -Value $_.Disabled) -ne $true) })
+
+    $covering = New-Object System.Collections.Generic.List[string]
+    foreach ($rule in $active) {
+        foreach ($entry in @(Get-TextList -Text ([string]$rule.SensitiveInformationTypes))) {
+            $typeName = ($entry -replace '\s*\([^()]*\)\s*$', '').Trim()
+            if (@($patterns | Where-Object { $typeName -like $_ }).Count -gt 0) {
+                $covering.Add(('{0} / {1}: {2}' -f $rule.ParentPolicyName, $rule.Name, $typeName))
+            }
+        }
+    }
+    if ($covering.Count -gt 0) {
+        return (Get-CheckOutcome -Fired $false -Rows $active.Count -Detail ('{0} covered by {1}' -f $label, ($covering -join '; ')))
+    }
+    $evidence = @(Get-EvidenceItem -Item $label -Detail ('No enabled rule in an enabled policy references {0} ({1} active rule(s) checked)' -f ($patterns -join ', '), $active.Count))
+    Get-CheckOutcome -Fired $true -Evidence $evidence -Rows $active.Count -Summary ('No enabled DLP rule covers {0}' -f $label)
+}
+
+function Test-HighlyConfidentialOrgWideAccess {
+    <#
+    .SYNOPSIS
+        LBL-008: fires when an encrypted label in the Highly Confidential tier grants rights to
+        the whole organization: a tenant domain, or an everyone entry.
+    .DESCRIPTION
+        A rights entry counts as org-wide when it equals one of the tenant's verified domains
+        (TenantInfo.csv) or one of orgWideEntries. The tier is matched on the label path with
+        tierPatterns, as in LBL-007.
+        # VERIFY: how 'all users and groups in your organization' appears in RightsIdentities
+        # (the shipped orgWideEntries list is a guess).
+    .PARAMETER Sources
+        Needs Purview/Labels.csv and Licensing/TenantInfo.csv.
+    .PARAMETER Parameters
+        tierPatterns, orgWideEntries.
+    .EXAMPLE
+        Test-HighlyConfidentialOrgWideAccess -Sources $sources -Parameters $rule.Parameters
+    #>
+    [CmdletBinding()]
+    [OutputType([pscustomobject])]
+    param(
+        [Parameter(Mandatory = $true)][hashtable]$Sources,
+        [AllowNull()]$Parameters
+    )
+    $patterns = @(Get-RuleParameter -Parameters $Parameters -Name 'tierPatterns' -Default @('Highly Confidential*'))
+    $orgWide = @(@(Get-RuleParameter -Parameters $Parameters -Name 'orgWideEntries' -Default @('AuthenticatedUsers')) | ForEach-Object { ([string]$_).ToLowerInvariant() })
+    $labels = @(Get-CheckSourceRow -Sources $Sources -Source 'Purview/Labels.csv' -Columns 'Path', 'Guid', 'Disabled', 'HasEncryption', 'RightsIdentities')
+    $tenant = @(Get-CheckSourceRow -Sources $Sources -Source 'Licensing/TenantInfo.csv' -Columns 'VerifiedDomains')
+    $domains = @{}
+    foreach ($row in $tenant) {
+        foreach ($domain in @(Get-TextList -Text ([string]$row.VerifiedDomains))) { $domains[$domain.ToLowerInvariant()] = $true }
+    }
+    $tier = @($labels | Where-Object {
+            $path = [string]$_.Path
+            ((ConvertTo-BoolValue -Value $_.HasEncryption) -eq $true) -and
+            ((ConvertTo-BoolValue -Value $_.Disabled) -ne $true) -and
+            (@($patterns | Where-Object { $path -like $_ }).Count -gt 0)
+        })
+    $evidence = foreach ($label in $tier) {
+        $wide = @(Get-TextList -Text ([string]$label.RightsIdentities) | Where-Object {
+                $key = $_.ToLowerInvariant()
+                $domains.ContainsKey($key) -or ($orgWide -contains $key)
+            })
+        if ($wide.Count -gt 0) {
+            Get-EvidenceItem -Item (Get-LabelRowReference -Row $label) -Detail ('Encrypted to {0} (whole organization)' -f ($wide -join ', '))
+        }
+    }
+    $evidence = @($evidence)
+    Get-CheckOutcome -Fired ($evidence.Count -gt 0) -Evidence $evidence -Rows $tier.Count -Detail ('{0} encrypted label(s) in the tier checked; none is encrypted to the whole organization.' -f $tier.Count)
+}
+
+function Test-LabelPolicyDefault {
+    <#
+    .SYNOPSIS
+        LBL-010: fires for a label policy that neither makes labeling mandatory nor sets a
+        default label for documents or for email.
+    .DESCRIPTION
+        A policy is listed when its mandatory setting is not true and its defaultlabelid or
+        outlookdefaultlabel is blank or None. A policy with mandatory labeling is never listed.
+    .PARAMETER Sources
+        Needs Purview/LabelPolicySettings.csv.
+    .PARAMETER Parameters
+        Not used.
+    .EXAMPLE
+        Test-LabelPolicyDefault -Sources $sources
+    #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSReviewUnusedParameter', 'Parameters', Justification = 'Every check has the same parameters.')]
+    [CmdletBinding()]
+    [OutputType([pscustomobject])]
+    param(
+        [Parameter(Mandatory = $true)][hashtable]$Sources,
+        [AllowNull()]$Parameters
+    )
+    $settings = @(Get-CheckSourceRow -Sources $Sources -Source 'Purview/LabelPolicySettings.csv' -Columns 'Policy', 'Key', 'Value', 'Present')
+    $byPolicy = [ordered]@{}
+    foreach ($setting in $settings) {
+        $policy = [string]$setting.Policy
+        if (-not $byPolicy.Contains($policy)) { $byPolicy[$policy] = @{} }
+        if ((ConvertTo-BoolValue -Value $setting.Present) -eq $true) { $byPolicy[$policy][([string]$setting.Key).ToLowerInvariant()] = [string]$setting.Value }
+    }
+    $evidence = foreach ($policy in @($byPolicy.Keys)) {
+        $values = $byPolicy[$policy]
+        $mandatory = ($values.ContainsKey('mandatory')) -and ((ConvertTo-BoolValue -Value $values['mandatory']) -eq $true)
+        if ($mandatory) { continue }
+        $blank = @()
+        foreach ($key in @('defaultlabelid', 'outlookdefaultlabel')) {
+            $value = ''
+            if ($values.ContainsKey($key)) { $value = ([string]$values[$key]).Trim() }
+            if ((-not $value) -or ($value -ieq 'None')) { $blank += $key }
+        }
+        if ($blank.Count -gt 0) {
+            Get-EvidenceItem -Item $policy -Detail ('Labeling not mandatory; no default label: {0}' -f ($blank -join ', '))
+        }
+    }
+    $evidence = @($evidence)
+    Get-CheckOutcome -Fired ($evidence.Count -gt 0) -Evidence $evidence -Rows $byPolicy.Count -Detail ('{0} label policy(ies) checked; each makes labeling mandatory or sets default labels.' -f $byPolicy.Count)
+}
+
+function Test-RetentionLocationCoverage {
+    <#
+    .SYNOPSIS
+        RET-002: fires when no enabled retention policy covers any of the locationColumns.
+    .DESCRIPTION
+        RetentionPolicies.csv adds one column per location property found on the policies. A
+        policy covers a location when that column is not empty. A column no policy has counts
+        as empty.
+        # VERIFY: the location that holds Copilot interactions. The shipped list uses
+        # TeamsChatLocation ('Teams chats and Copilot interactions' in the portal).
+    .PARAMETER Sources
+        Needs Purview/RetentionPolicies.csv.
+    .PARAMETER Parameters
+        locationColumns, label.
+    .EXAMPLE
+        Test-RetentionLocationCoverage -Sources $sources -Parameters @{ locationColumns = @('TeamsChatLocation') }
+    #>
+    [CmdletBinding()]
+    [OutputType([pscustomobject])]
+    param(
+        [Parameter(Mandatory = $true)][hashtable]$Sources,
+        [AllowNull()]$Parameters
+    )
+    $locations = @(@(Get-RuleParameter -Parameters $Parameters -Name 'locationColumns' -Default @()) | ForEach-Object { [string]$_ } | Where-Object { $_ })
+    if ($locations.Count -eq 0) { throw 'This check needs at least one column in parameters.locationColumns.' }
+    $label = [string](Get-RuleParameter -Parameters $Parameters -Name 'label' -Default 'this location')
+    $policies = @(Get-CheckSourceRow -Sources $Sources -Source 'Purview/RetentionPolicies.csv' -Columns 'Name', 'Enabled')
+    $enabled = @($policies | Where-Object { (ConvertTo-BoolValue -Value $_.Enabled) -eq $true })
+    $covering = @($enabled | Where-Object {
+            $policy = $_
+            @($locations | Where-Object { [string](Get-PropertyValue -InputObject $policy -Name $_) }).Count -gt 0
+        } | ForEach-Object { [string]$_.Name })
+    if ($covering.Count -gt 0) {
+        return (Get-CheckOutcome -Fired $false -Rows $enabled.Count -Detail ('{0} covered by {1}' -f $label, ($covering -join '; ')))
+    }
+    $evidence = @(Get-EvidenceItem -Item $label -Detail ('No enabled retention policy has {0} set ({1} enabled policy(ies) checked)' -f ($locations -join ' or '), $enabled.Count))
+    Get-CheckOutcome -Fired $true -Evidence $evidence -Rows $enabled.Count
 }
 
 function Get-CheckFunctionName {
@@ -464,7 +791,13 @@ function Get-CheckFunctionName {
         'Test-DefaultSubLabel',
         'Test-HighlyConfidentialIndividualAccess',
         'Test-DlpIncidentReportContent',
-        'Test-SensitiveSiteExternalSharing'
+        'Test-SensitiveSiteExternalSharing',
+        'Test-CopilotDlpEnforcement',
+        'Test-DisabledRuleInEnabledPolicy',
+        'Test-DlpSitCoverage',
+        'Test-HighlyConfidentialOrgWideAccess',
+        'Test-LabelPolicyDefault',
+        'Test-RetentionLocationCoverage'
     )
 }
 
@@ -495,6 +828,12 @@ function Get-NamedCheckOutcome {
         'Test-HighlyConfidentialIndividualAccess' { return (Test-HighlyConfidentialIndividualAccess -Sources $Sources -Parameters $Parameters) }
         'Test-DlpIncidentReportContent' { return (Test-DlpIncidentReportContent -Sources $Sources -Parameters $Parameters) }
         'Test-SensitiveSiteExternalSharing' { return (Test-SensitiveSiteExternalSharing -Sources $Sources -Parameters $Parameters) }
+        'Test-CopilotDlpEnforcement' { return (Test-CopilotDlpEnforcement -Sources $Sources -Parameters $Parameters) }
+        'Test-DisabledRuleInEnabledPolicy' { return (Test-DisabledRuleInEnabledPolicy -Sources $Sources -Parameters $Parameters) }
+        'Test-DlpSitCoverage' { return (Test-DlpSitCoverage -Sources $Sources -Parameters $Parameters) }
+        'Test-HighlyConfidentialOrgWideAccess' { return (Test-HighlyConfidentialOrgWideAccess -Sources $Sources -Parameters $Parameters) }
+        'Test-LabelPolicyDefault' { return (Test-LabelPolicyDefault -Sources $Sources -Parameters $Parameters) }
+        'Test-RetentionLocationCoverage' { return (Test-RetentionLocationCoverage -Sources $Sources -Parameters $Parameters) }
         default { throw ('Unknown check function: {0}' -f $Name) }
     }
 }

@@ -179,3 +179,12 @@ Describe 'Write-PreflightNotice' {
         $output | Should -Not -Match 'Content Explorer List Viewer'
     }
 }
+
+Describe 'Optional modules' {
+    It 'lists ImportExcel as optional, for Findings.xlsx' {
+        $optional = @(Get-OptionalModuleList)
+        @($optional | ForEach-Object { $_.Name }) | Should -Be @('ImportExcel')
+        $optional[0].Purpose | Should -Be 'Findings.xlsx'
+        @(Get-RequiredModuleList | ForEach-Object { $_.Name }) | Should -Not -Contain 'ImportExcel'
+    }
+}

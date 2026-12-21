@@ -23,6 +23,33 @@ $script:SectionNames = @('Licensing', 'Purview', 'SharePoint', 'ContentExplorer'
 $script:RunSubfolders = @('status', 'logs', 'Imports')
 $script:Utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 $script:Utf8Bom = New-Object System.Text.UTF8Encoding($true)
+$script:OutputColumnPath = Join-Path -Path $PSScriptRoot -ChildPath 'OutputColumns.json'
+$script:OutputColumnCache = $null
+$script:LicenseMapPath = Join-Path -Path (Join-Path -Path (Split-Path -Path $PSScriptRoot -Parent) -ChildPath 'rules') -ChildPath 'license-map.json'
+$script:LicenseMapCache = $null
+
+# Error text that means a feature is not licensed or not available in the tenant, rather
+# than a failure. A data point whose error matches one of these wildcard patterns is
+# recorded as NotLicensed, with the raw error kept in the status file. Add a pattern here
+# when a new message is seen on a live tenant.
+# VERIFY: these patterns against the messages Exchange Online and IPPS return in a tenant
+# without the license. The first run without auto-labeling returned an error for the
+# auto-labeling cmdlets; record its exact text here.
+$script:NotLicensedPatterns = @(
+    '*not licensed*',
+    '*isn''t licensed*',
+    '*is not licensed*',
+    '*does not have a license*',
+    '*doesn''t have a license*',
+    '*license is required*',
+    '*requires a license*',
+    '*requires an E5*',
+    '*not available for your organization*',
+    '*isn''t available for your organization*',
+    '*not enabled for your organization*',
+    '*not provisioned*',
+    '*the term ''*'' is not recognized as the name of a cmdlet*'
+)
 
 #region Console output
 
@@ -124,6 +151,234 @@ function Write-RerunHint {
     Write-Host '    3. Rerun only this section into the same run folder:' -ForegroundColor Yellow
     Write-Host ('       .\Invoke-PurviewDiscovery.ps1 -TenantName {0} -AdminUpn {1} -Section {2} -ResumeFolder "{3}"' -f $TenantName, $AdminUpn, $Section, $RunFolder) -ForegroundColor Yellow
     Write-Host '    4. If the sign-in window keeps failing, add -BrowserAuth to that command.' -ForegroundColor Yellow
+}
+
+#endregion
+
+#region Output columns and licensing
+
+function Get-OutputColumn {
+    <#
+    .SYNOPSIS
+        Returns the fixed columns of one output CSV file, from lib\OutputColumns.json.
+    .DESCRIPTION
+        lib\OutputColumns.json is the one place every CSV's columns are defined. A file with
+        no rows is written with these columns as its header, so "read succeeded, nothing
+        found" is never confused with "read failed". Throws for a file that is not listed.
+    .PARAMETER Section
+        Folder under raw\, for example Purview or Joined.
+    .PARAMETER File
+        File name, for example Labels.csv.
+    .EXAMPLE
+        Get-OutputColumn -Section Purview -File 'Labels.csv'
+    #>
+    [CmdletBinding()]
+    [OutputType([string[]])]
+    param(
+        [Parameter(Mandatory = $true)][string]$Section,
+        [Parameter(Mandatory = $true)][string]$File
+    )
+    $definition = Get-OutputColumnDefinition -Section $Section -File $File
+    if ($null -eq $definition) { throw ('lib\OutputColumns.json has no columns for {0}/{1}.' -f $Section, $File) }
+    [string[]]@($definition.columns)
+}
+
+function Get-OutputColumnDefinition {
+    <#
+    .SYNOPSIS
+        Returns the OutputColumns.json entry for one file (columns, and extraColumns when
+        the file adds columns found on the objects), or null when the file is not listed.
+    .PARAMETER Section
+        Folder under raw\.
+    .PARAMETER File
+        File name.
+    .PARAMETER All
+        Return every entry, keyed by '<Section>/<File>'.
+    .EXAMPLE
+        Get-OutputColumnDefinition -Section Purview -File 'DlpPolicies.csv'
+    #>
+    [CmdletBinding()]
+    [OutputType([object])]
+    param(
+        [string]$Section,
+        [string]$File,
+        [switch]$All
+    )
+    if ($null -eq $script:OutputColumnCache) {
+        $parsed = Get-Content -LiteralPath $script:OutputColumnPath -Raw -Encoding UTF8 | ConvertFrom-Json
+        $table = @{}
+        foreach ($property in $parsed.files.PSObject.Properties) { $table[$property.Name] = $property.Value }
+        $script:OutputColumnCache = $table
+    }
+    if ($All) { return $script:OutputColumnCache }
+    $key = '{0}/{1}' -f $Section, $File
+    if ($script:OutputColumnCache.ContainsKey($key)) { return $script:OutputColumnCache[$key] }
+    return $null
+}
+
+function Test-NotLicensedError {
+    <#
+    .SYNOPSIS
+        True when an error message says a feature is not licensed or not available, rather
+        than that the read failed.
+    .DESCRIPTION
+        Matches the message against the wildcard list at the top of this module. Add new
+        messages there.
+    .PARAMETER Message
+        Error message.
+    .EXAMPLE
+        Test-NotLicensedError -Message $_.Exception.Message
+    #>
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param(
+        [AllowNull()][AllowEmptyString()][string]$Message
+    )
+    if (-not $Message) { return $false }
+    foreach ($pattern in $script:NotLicensedPatterns) {
+        if ($Message -like $pattern) { return $true }
+    }
+    return $false
+}
+
+function Get-NotLicensedPattern {
+    <#
+    .SYNOPSIS
+        Returns the error text patterns that mean "not licensed".
+    .EXAMPLE
+        Get-NotLicensedPattern
+    #>
+    [CmdletBinding()]
+    [OutputType([string[]])]
+    param()
+    [string[]]$script:NotLicensedPatterns
+}
+
+function Get-DataPointForFile {
+    <#
+    .SYNOPSIS
+        Returns the latest data point in a section status that wrote (or was meant to write)
+        a given file, or null.
+    .DESCRIPTION
+        Matches on the data point's OutputFile. Status files from before 0.2.0 have no
+        OutputFile on a failed data point, so a data point named after the file is also
+        accepted when it has no OutputFile.
+    .PARAMETER Status
+        Section status, from Read-SectionStatus.
+    .PARAMETER Section
+        Folder under raw\.
+    .PARAMETER File
+        File name.
+    .EXAMPLE
+        Get-DataPointForFile -Status $status -Section Purview -File 'Labels.csv'
+    #>
+    [CmdletBinding()]
+    [OutputType([object])]
+    param(
+        [AllowNull()]$Status,
+        [Parameter(Mandatory = $true)][string]$Section,
+        [Parameter(Mandatory = $true)][string]$File
+    )
+    if ($null -eq $Status) { return $null }
+    $relative = 'raw/{0}/{1}' -f $Section, $File
+    $point = $null
+    foreach ($candidate in @(Get-PropertyValue -InputObject $Status -Name 'DataPoints' -Default @() | Where-Object { $null -ne $_ })) {
+        $outFile = ([string](Get-PropertyValue -InputObject $candidate -Name 'OutputFile')) -replace '\\', '/'
+        $pointName = [string](Get-PropertyValue -InputObject $candidate -Name 'Name')
+        $matchesFile = $outFile -and (($outFile -eq $relative) -or $outFile.EndsWith('/' + $relative, [System.StringComparison]::OrdinalIgnoreCase))
+        $matchesName = (-not $outFile) -and ($pointName -eq [System.IO.Path]::GetFileNameWithoutExtension($File))
+        if ($matchesFile -or $matchesName) { $point = $candidate }
+    }
+    return $point
+}
+
+function Get-LicenseMap {
+    <#
+    .SYNOPSIS
+        Returns the capability entries of rules\license-map.json, in file order.
+    .DESCRIPTION
+        Each entry has Name, Description, Plans (service plan names), Verified, and Source.
+    .PARAMETER Path
+        Map file. Default: rules\license-map.json in the repo.
+    .EXAMPLE
+        Get-LicenseMap | Where-Object { $_.Name -eq 'CopilotDlp' }
+    #>
+    [CmdletBinding()]
+    [OutputType([pscustomobject])]
+    param(
+        [string]$Path
+    )
+    $usePath = $script:LicenseMapPath
+    if ($Path) { $usePath = Get-FullPath -Path $Path }
+    if (($usePath -eq $script:LicenseMapPath) -and ($null -ne $script:LicenseMapCache)) {
+        foreach ($cached in $script:LicenseMapCache) { $cached }
+        return
+    }
+    $parsed = Get-Content -LiteralPath $usePath -Raw -Encoding UTF8 | ConvertFrom-Json
+    $entries = foreach ($property in $parsed.capabilities.PSObject.Properties) {
+        $value = $property.Value
+        [pscustomobject]@{
+            Name        = $property.Name
+            Description = [string](Get-PropertyValue -InputObject $value -Name 'description')
+            Plans       = [string[]]@(Get-PropertyValue -InputObject $value -Name 'plans' -Default @() | ForEach-Object { [string]$_ })
+            Verified    = ((Get-PropertyValue -InputObject $value -Name 'verified') -eq $true)
+            Source      = [string](Get-PropertyValue -InputObject $value -Name 'source')
+        }
+    }
+    $entries = @($entries)
+    if ($usePath -eq $script:LicenseMapPath) { $script:LicenseMapCache = $entries }
+    foreach ($entry in $entries) { $entry }
+}
+
+function Get-LicenseCapabilityPlan {
+    <#
+    .SYNOPSIS
+        Returns the service plan names that unlock one capability in rules\license-map.json.
+    .PARAMETER Capability
+        Capability name, for example CopilotDlp.
+    .EXAMPLE
+        Get-LicenseCapabilityPlan -Capability 'CopilotDlp'
+    #>
+    [CmdletBinding()]
+    [OutputType([string[]])]
+    param(
+        [Parameter(Mandatory = $true)][string]$Capability
+    )
+    $entry = @(Get-LicenseMap | Where-Object { $_.Name -eq $Capability }) | Select-Object -First 1
+    if ($null -eq $entry) { throw ('rules\license-map.json has no capability {0}.' -f $Capability) }
+    [string[]]$entry.Plans
+}
+
+function Get-CapabilityState {
+    <#
+    .SYNOPSIS
+        Reads one capability from a run folder's raw\Licensing\Capabilities.csv: true when
+        available, false when not, null when unknown (no file, no row, or no Available value).
+    .DESCRIPTION
+        Unknown never blocks anything: callers treat null as "go ahead and read".
+    .PARAMETER RunFolder
+        Run folder.
+    .PARAMETER Capability
+        Capability name.
+    .EXAMPLE
+        Get-CapabilityState -RunFolder $runFolder -Capability 'AutoLabeling'
+    #>
+    [CmdletBinding()]
+    [OutputType([object])]
+    param(
+        [Parameter(Mandatory = $true)][string]$RunFolder,
+        [Parameter(Mandatory = $true)][string]$Capability
+    )
+    $path = Join-Path -Path (Join-Path -Path (Join-Path -Path $RunFolder -ChildPath 'raw') -ChildPath 'Licensing') -ChildPath 'Capabilities.csv'
+    if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { return $null }
+    try {
+        $row = @(Import-Csv -LiteralPath $path -Encoding UTF8 | Where-Object { $_.Capability -eq $Capability }) | Select-Object -First 1
+    }
+    catch {
+        return $null
+    }
+    if ($null -eq $row) { return $null }
+    return (ConvertTo-BoolValue -Value $row.Available)
 }
 
 #endregion
@@ -627,8 +882,9 @@ function Get-SectionResult {
     .SYNOPSIS
         Works out a section's overall result from its data points.
     .DESCRIPTION
-        No failed data points: Success. Every data point failed, or none ran: Failed.
-        Otherwise: Partial.
+        No failed data points: Success. NotLicensed data points are not failures, so a
+        section with only Success and NotLicensed data points is Success. Every data point
+        failed, or none ran: Failed. Otherwise: Partial.
     .PARAMETER DataPoints
         Data point entries.
     .EXAMPLE
@@ -789,10 +1045,18 @@ function Invoke-DataPoint {
         With -Raw it also saves the unflattened result as JSON, to -RawOutFile or to
         <OutFile name>_Full.json.
 
+        A CSV with no rows is written with its header (from -Columns, or else from
+        lib\OutputColumns.json for <section folder>/<file name>), and the data point is
+        Success with 0 rows. So a header-only file means "read, nothing found", and a
+        missing file means "not read". The intended output file is recorded in the status
+        even when the read fails, so later steps can find the data point for a file.
+
         On failure it writes a warning with the data point name, the failing cmdlet, and
-        the error message, records them in the section status, and returns nothing. On
-        success with -PassThru it returns the collected objects so later data points can
-        reuse them.
+        the error message, records them in the section status, and returns nothing. When
+        the error says the feature is not licensed or not available in the tenant (see
+        Test-NotLicensedError), the result is NotLicensed instead of Failed, with the raw
+        error kept, and no file is written. On success with -PassThru it returns the
+        collected objects so later data points can reuse them.
     .PARAMETER Name
         Data point name, as shown in the status file.
     .PARAMETER ScriptBlock
@@ -805,10 +1069,15 @@ function Invoke-DataPoint {
         Path for the -Raw JSON file.
     .PARAMETER Columns
         Column list for CSV output. Also used for the header when there are no rows.
+        Default: the file's entry in lib\OutputColumns.json.
     .PARAMETER Status
         Section status record from New-SectionStatus.
     .PARAMETER PassThru
         Return the collected objects.
+    .PARAMETER Capability
+        A capability in rules\license-map.json that this read needs. When the run folder's
+        raw\Licensing\Capabilities.csv says it is not available, the read is not run and the
+        data point is recorded as NotLicensed. When the state is unknown, the read runs.
     .EXAMPLE
         $labels = Invoke-DataPoint -Name 'Labels (raw)' -OutFile (Join-Path $raw 'Labels_Full.json') -Status $status -PassThru -ScriptBlock { Get-Label }
     #>
@@ -822,18 +1091,33 @@ function Invoke-DataPoint {
         [string]$RawOutFile,
         [string[]]$Columns,
         $Status,
-        [switch]$PassThru
+        [switch]$PassThru,
+        [string]$Capability
     )
 
     $started = [DateTime]::UtcNow
     $runFolder = $null
     if ($null -ne $Status) { $runFolder = Get-PropertyValue -InputObject $Status -Name 'RunFolder' }
+    $skipReason = $null
+    if ($Capability -and $runFolder) {
+        if ((Get-CapabilityState -RunFolder $runFolder -Capability $Capability) -eq $false) {
+            $skipReason = 'Not read: no subscribed SKU has a service plan that unlocks {0} (raw\Licensing\Capabilities.csv, from rules\license-map.json).' -f $Capability
+        }
+    }
+
+    $intendedOut = Get-FullPath -Path $OutFile
+    $intendedExtension = [System.IO.Path]::GetExtension($intendedOut).ToLowerInvariant()
+    if (($intendedExtension -ne '.json') -and ($intendedExtension -ne '.txt') -and (-not $PSBoundParameters.ContainsKey('Columns'))) {
+        $folderName = Split-Path -Path (Split-Path -Path $intendedOut -Parent) -Leaf
+        $definition = Get-OutputColumnDefinition -Section $folderName -File ([System.IO.Path]::GetFileName($intendedOut))
+        if ($null -ne $definition) { $Columns = [string[]]@($definition.columns) }
+    }
 
     $entry = [ordered]@{
         Name            = $Name
         Result          = 'Failed'
         RowCount        = 0
-        OutputFile      = $null
+        OutputFile      = (Get-RunRelativePath -Path $intendedOut -RunFolder $runFolder)
         RawOutputFile   = $null
         Cmdlet          = $null
         Error           = $null
@@ -843,6 +1127,12 @@ function Invoke-DataPoint {
     $succeeded = $false
 
     try {
+        if ($null -ne $skipReason) {
+            $entry.Result = 'NotLicensed'
+            $entry.Error = $skipReason
+            Write-Step -Message ('{0}: not licensed in this tenant ({1}), so it was not read.' -f $Name, $Capability) -Level Detail
+            return
+        }
         $data = @(& $ScriptBlock | Where-Object { $null -ne $_ })
 
         $fullOut = Get-FullPath -Path $OutFile
@@ -884,7 +1174,13 @@ function Invoke-DataPoint {
         $entry.Cmdlet = $command
         $source = 'error'
         if ($command) { $source = $command }
-        Write-Warn -Message ('{0} failed. {1}: {2}' -f $Name, $source, $entry.Error)
+        if (Test-NotLicensedError -Message $entry.Error) {
+            $entry.Result = 'NotLicensed'
+            Write-Step -Message ('{0}: not licensed or not available in this tenant ({1}).' -f $Name, $source) -Level Detail
+        }
+        else {
+            Write-Warn -Message ('{0} failed. {1}: {2}' -f $Name, $source, $entry.Error)
+        }
     }
     finally {
         $entry.DurationSeconds = [Math]::Round(([DateTime]::UtcNow - $started).TotalSeconds, 2)
@@ -922,11 +1218,15 @@ function Write-DataPointResult {
     .PARAMETER Name
         Data point name.
     .PARAMETER Result
-        Success or Failed.
+        Success, Failed, or NotLicensed (the feature is not licensed in the tenant, so the
+        read was not attempted or was refused for that reason).
     .PARAMETER ErrorMessage
-        Error text for a failure.
+        Error text for a failure, or the reason for NotLicensed.
     .PARAMETER Cmdlet
         Cmdlet that failed.
+    .PARAMETER OutFile
+        The file the skipped data point would have written, so later steps can find its
+        status from the file name.
     .EXAMPLE
         Write-DataPointResult -Status $status -Name 'Labels' -Result Failed -ErrorMessage 'Skipped: IPPS sign-in failed.'
     #>
@@ -934,16 +1234,19 @@ function Write-DataPointResult {
     param(
         [Parameter(Mandatory = $true)]$Status,
         [Parameter(Mandatory = $true)][string]$Name,
-        [Parameter(Mandatory = $true)][ValidateSet('Success', 'Failed')][string]$Result,
+        [Parameter(Mandatory = $true)][ValidateSet('Success', 'Failed', 'NotLicensed')][string]$Result,
         [string]$ErrorMessage,
-        [string]$Cmdlet
+        [string]$Cmdlet,
+        [string]$OutFile
     )
     try {
+        $relativeOut = $null
+        if ($OutFile) { $relativeOut = Get-RunRelativePath -Path (Get-FullPath -Path $OutFile) -RunFolder (Get-PropertyValue -InputObject $Status -Name 'RunFolder') }
         $Status.DataPoints.Add([pscustomobject][ordered]@{
                 Name            = $Name
                 Result          = $Result
                 RowCount        = 0
-                OutputFile      = $null
+                OutputFile      = $relativeOut
                 RawOutputFile   = $null
                 Cmdlet          = $Cmdlet
                 Error           = $ErrorMessage
@@ -1207,6 +1510,14 @@ Export-ModuleMember -Function @(
     'Write-SectionStatus',
     'Read-SectionStatus',
     'Get-RunRelativePath',
+    'Get-OutputColumn',
+    'Get-OutputColumnDefinition',
+    'Test-NotLicensedError',
+    'Get-NotLicensedPattern',
+    'Get-DataPointForFile',
+    'Get-LicenseMap',
+    'Get-LicenseCapabilityPlan',
+    'Get-CapabilityState',
     'Invoke-DataPoint',
     'Write-DataPointResult',
     'New-RunFolder',

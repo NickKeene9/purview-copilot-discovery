@@ -92,6 +92,23 @@ function Get-RequiredModuleList {
     }
 }
 
+function Get-OptionalModuleList {
+    <#
+    .SYNOPSIS
+        Returns the optional modules: a run never needs them, and a missing one only skips an
+        extra output.
+    .DESCRIPTION
+        ImportExcel writes Findings.xlsx (no Excel install, no COM). Without it the run writes
+        Findings.csv, Findings.md, and findings\<RuleId>.csv as usual.
+    .EXAMPLE
+        Get-OptionalModuleList
+    #>
+    [CmdletBinding()]
+    [OutputType([pscustomobject])]
+    param()
+    [pscustomobject]@{ Name = 'ImportExcel'; MinimumVersion = '7.0.0'; MaximumMajor = $null; Sections = @(); Purpose = 'Findings.xlsx' }
+}
+
 function Test-RequiredModule {
     <#
     .SYNOPSIS
@@ -350,6 +367,7 @@ function Invoke-Preflight {
         GraphVersion   = $null
         UnblockedFiles = 0
         Messages       = $messages
+        Optional       = @()
     }
 
     $runtime = Test-PowerShellRuntime -VersionTable $VersionTable
@@ -387,6 +405,24 @@ function Invoke-Preflight {
         if ($record.Status -eq 'Unsupported') { $text = '{0} Found version {1}.' -f $text, $record.Version }
         $messages.Add($text)
         Write-Warn -Message $text
+    }
+
+    # Optional modules never fail preflight. A missing one is installed with -InstallMissing;
+    # otherwise the step that needs it warns once, with the install command, and is skipped.
+    $optionalList = @(Get-OptionalModuleList)
+    $optional = @(Test-RequiredModule -Module $optionalList)
+    $optionalNeeded = @($optional | Where-Object { $_.Status -ne 'Present' })
+    if ($optionalNeeded.Count -gt 0 -and $InstallMissing) {
+        foreach ($record in $optionalNeeded) { [void](Install-MissingModule -Module $record) }
+        $optional = @(Test-RequiredModule -Module $optionalList)
+    }
+    $result.Optional = $optional
+    foreach ($record in $optional) {
+        $purpose = 'an optional output'
+        $match = @($optionalList | Where-Object { $_.Name -eq $record.Name })
+        if ($match.Count -gt 0) { $purpose = $match[0].Purpose }
+        if ($record.Status -eq 'Present') { Write-Step -Message ('{0} {1} (optional, for {2})' -f $record.Name, $record.Version, $purpose) -Level Ok }
+        else { Write-Step -Message ('{0} is not installed (optional, for {1}). The run continues without it.' -f $record.Name, $purpose) -Level Detail }
     }
 
     if (@($Section | Where-Object { $_ -eq 'Licensing' }).Count -gt 0) {

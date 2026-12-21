@@ -71,8 +71,34 @@ $ippsPoints = @(
     'DLP policies (raw)', 'DLP policies', 'DLP rules (raw)', 'DLP rules', 'DLP rule label check',
     'Auto-labeling policies (raw)', 'Auto-labeling policies', 'Auto-labeling rules (raw)', 'Auto-labeling rules',
     'Custom sensitive information types (raw)', 'Custom sensitive information types',
-    'Retention policies (raw)', 'Retention policies', 'Retention rules (raw)', 'Retention rules'
+    'Retention policies (raw)', 'Retention policies', 'Retention rules (raw)', 'Retention rules',
+    'Policy config (raw)', 'Policy config'
 )
+
+function Get-DependencyMessage {
+    <#
+    .SYNOPSIS
+        The error for a file whose raw read did not succeed: "not licensed" when the raw read
+        was NotLicensed (so this file is NotLicensed too), otherwise "failed".
+    .PARAMETER Name
+        Name of the raw data point.
+    .PARAMETER Cmdlet
+        Cmdlet the raw data point runs.
+    .EXAMPLE
+        Get-DependencyMessage -Name 'Auto-labeling policies (raw)' -Cmdlet 'Get-AutoSensitivityLabelPolicy'
+    #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    param(
+        [Parameter(Mandatory = $true)][string]$Name,
+        [Parameter(Mandatory = $true)][string]$Cmdlet
+    )
+    $entry = @($status.DataPoints | Where-Object { $_.Name -eq $Name }) | Select-Object -Last 1
+    if (($null -ne $entry) -and ($entry.Result -eq 'NotLicensed')) {
+        return ('{0} is not licensed in this tenant, so this file is not built.' -f $Cmdlet)
+    }
+    return ('{0} failed, so this file cannot be built.' -f $Cmdlet)
+}
 
 function Test-DataPointSucceeded {
     <#
@@ -169,7 +195,7 @@ try {
         }
         $auditOk = Test-DataPointSucceeded -Name 'Audit config (raw)'
         Invoke-DataPoint -Name 'Audit config' -OutFile (Get-RawPath -File 'AuditConfig.csv') -Status $status -Columns (Get-PurviewColumn -File 'AuditConfig.csv') -ScriptBlock {
-            if (-not $auditOk) { throw 'Get-AdminAuditLogConfig failed, so this file cannot be built.' }
+            if (-not $auditOk) { throw (Get-DependencyMessage -Name 'Audit config (raw)' -Cmdlet 'Get-AdminAuditLogConfig') }
             ConvertTo-AuditConfigRow -Config @($auditRaw)
         }
 
@@ -178,7 +204,7 @@ try {
         }
         $irmOk = Test-DataPointSucceeded -Name 'IRM config (raw)'
         Invoke-DataPoint -Name 'IRM config' -OutFile (Get-RawPath -File 'IRMConfig.csv') -Status $status -Columns (Get-PurviewColumn -File 'IRMConfig.csv') -ScriptBlock {
-            if (-not $irmOk) { throw 'Get-IRMConfiguration failed, so this file cannot be built.' }
+            if (-not $irmOk) { throw (Get-DependencyMessage -Name 'IRM config (raw)' -Cmdlet 'Get-IRMConfiguration') }
             ConvertTo-IrmConfigRow -Config @($irmRaw)
         }
 
@@ -246,14 +272,20 @@ try {
             Get-LabelPolicy
         }
         $labelPoliciesOk = Test-DataPointSucceeded -Name 'Label policies (raw)'
+        if ($labelPoliciesOk) {
+            $notLabelPolicies = @(Get-NonLabelPolicyName -Policies @($labelPolicies))
+            if ($notLabelPolicies.Count -gt 0) {
+                Write-Warn -Message ('Get-LabelPolicy returned {0} object(s) that are not label policies, left out of LabelPolicies.csv and LabelPolicySettings.csv (kept in LabelPolicies_Full.json): {1}' -f $notLabelPolicies.Count, ($notLabelPolicies -join '; '))
+            }
+        }
         Invoke-DataPoint -Name 'Label policies' -OutFile (Get-RawPath -File 'LabelPolicies.csv') -Status $status -Columns (Get-PurviewColumn -File 'LabelPolicies.csv') -ScriptBlock {
             if (-not $labelsOk) { throw $noLabels }
-            if (-not $labelPoliciesOk) { throw 'Get-LabelPolicy failed, so this file cannot be built.' }
+            if (-not $labelPoliciesOk) { throw (Get-DependencyMessage -Name 'Label policies (raw)' -Cmdlet 'Get-LabelPolicy') }
             ConvertTo-LabelPolicyRow -Policies @($labelPolicies) -Lookup $lookup
         }
         Invoke-DataPoint -Name 'Label policy settings' -OutFile (Get-RawPath -File 'LabelPolicySettings.csv') -Status $status -Columns (Get-PurviewColumn -File 'LabelPolicySettings.csv') -ScriptBlock {
             if (-not $labelsOk) { throw $noLabels }
-            if (-not $labelPoliciesOk) { throw 'Get-LabelPolicy failed, so this file cannot be built.' }
+            if (-not $labelPoliciesOk) { throw (Get-DependencyMessage -Name 'Label policies (raw)' -Cmdlet 'Get-LabelPolicy') }
             ConvertTo-LabelPolicySettingRow -Policies @($labelPolicies) -Lookup $lookup
         }
 
@@ -262,7 +294,7 @@ try {
         }
         $dlpPoliciesOk = Test-DataPointSucceeded -Name 'DLP policies (raw)'
         Invoke-DataPoint -Name 'DLP policies' -OutFile (Get-RawPath -File 'DlpPolicies.csv') -Status $status -Columns (Get-PurviewColumn -File 'DlpPolicies.csv') -ScriptBlock {
-            if (-not $dlpPoliciesOk) { throw 'Get-DlpCompliancePolicy failed, so this file cannot be built.' }
+            if (-not $dlpPoliciesOk) { throw (Get-DependencyMessage -Name 'DLP policies (raw)' -Cmdlet 'Get-DlpCompliancePolicy') }
             ConvertTo-DlpPolicyRow -Policies @($dlpPolicies)
         }
 
@@ -271,31 +303,31 @@ try {
         }
         $dlpRulesOk = Test-DataPointSucceeded -Name 'DLP rules (raw)'
         Invoke-DataPoint -Name 'DLP rules' -OutFile (Get-RawPath -File 'DlpRules.csv') -Status $status -Columns (Get-PurviewColumn -File 'DlpRules.csv') -ScriptBlock {
-            if (-not $dlpRulesOk) { throw 'Get-DlpComplianceRule failed, so this file cannot be built.' }
+            if (-not $dlpRulesOk) { throw (Get-DependencyMessage -Name 'DLP rules (raw)' -Cmdlet 'Get-DlpComplianceRule') }
             ConvertTo-DlpRuleRow -Rules @($dlpRules)
         }
         Invoke-DataPoint -Name 'DLP rule label check' -OutFile (Get-RawPath -File 'DlpRules_LabelCheck.csv') -Status $status -Columns (Get-PurviewColumn -File 'DlpRules_LabelCheck.csv') -ScriptBlock {
             if (-not $labelsOk) { throw $noLabels }
-            if (-not $dlpRulesOk) { throw 'Get-DlpComplianceRule failed, so this file cannot be built.' }
+            if (-not $dlpRulesOk) { throw (Get-DependencyMessage -Name 'DLP rules (raw)' -Cmdlet 'Get-DlpComplianceRule') }
             ConvertTo-DlpRuleLabelCheckRow -Rules @($dlpRules) -Lookup $lookup
         }
 
-        $autoPolicies = Invoke-DataPoint -Name 'Auto-labeling policies (raw)' -OutFile (Get-RawPath -File 'AutoLabelPolicies_Full.json') -Status $status -PassThru -ScriptBlock {
+        $autoPolicies = Invoke-DataPoint -Name 'Auto-labeling policies (raw)' -Capability 'AutoLabeling' -OutFile (Get-RawPath -File 'AutoLabelPolicies_Full.json') -Status $status -PassThru -ScriptBlock {
             Get-AutoSensitivityLabelPolicy
         }
         $autoPoliciesOk = Test-DataPointSucceeded -Name 'Auto-labeling policies (raw)'
-        Invoke-DataPoint -Name 'Auto-labeling policies' -OutFile (Get-RawPath -File 'AutoLabelPolicies.csv') -Status $status -Columns (Get-PurviewColumn -File 'AutoLabelPolicies.csv') -ScriptBlock {
+        Invoke-DataPoint -Name 'Auto-labeling policies' -Capability 'AutoLabeling' -OutFile (Get-RawPath -File 'AutoLabelPolicies.csv') -Status $status -Columns (Get-PurviewColumn -File 'AutoLabelPolicies.csv') -ScriptBlock {
             if (-not $labelsOk) { throw $noLabels }
-            if (-not $autoPoliciesOk) { throw 'Get-AutoSensitivityLabelPolicy failed, so this file cannot be built.' }
+            if (-not $autoPoliciesOk) { throw (Get-DependencyMessage -Name 'Auto-labeling policies (raw)' -Cmdlet 'Get-AutoSensitivityLabelPolicy') }
             ConvertTo-AutoLabelPolicyRow -Policies @($autoPolicies) -Lookup $lookup
         }
 
-        $autoRules = Invoke-DataPoint -Name 'Auto-labeling rules (raw)' -OutFile (Get-RawPath -File 'AutoLabelRules_Full.json') -Status $status -PassThru -ScriptBlock {
+        $autoRules = Invoke-DataPoint -Name 'Auto-labeling rules (raw)' -Capability 'AutoLabeling' -OutFile (Get-RawPath -File 'AutoLabelRules_Full.json') -Status $status -PassThru -ScriptBlock {
             Get-AutoSensitivityLabelRule
         }
         $autoRulesOk = Test-DataPointSucceeded -Name 'Auto-labeling rules (raw)'
-        Invoke-DataPoint -Name 'Auto-labeling rules' -OutFile (Get-RawPath -File 'AutoLabelRules.csv') -Status $status -Columns (Get-PurviewColumn -File 'AutoLabelRules.csv') -ScriptBlock {
-            if (-not $autoRulesOk) { throw 'Get-AutoSensitivityLabelRule failed, so this file cannot be built.' }
+        Invoke-DataPoint -Name 'Auto-labeling rules' -Capability 'AutoLabeling' -OutFile (Get-RawPath -File 'AutoLabelRules.csv') -Status $status -Columns (Get-PurviewColumn -File 'AutoLabelRules.csv') -ScriptBlock {
+            if (-not $autoRulesOk) { throw (Get-DependencyMessage -Name 'Auto-labeling rules (raw)' -Cmdlet 'Get-AutoSensitivityLabelRule') }
             ConvertTo-AutoLabelRuleRow -Rules @($autoRules)
         }
 
@@ -304,7 +336,7 @@ try {
         }
         $customSitsOk = Test-DataPointSucceeded -Name 'Custom sensitive information types (raw)'
         Invoke-DataPoint -Name 'Custom sensitive information types' -OutFile (Get-RawPath -File 'CustomSITs.csv') -Status $status -Columns (Get-PurviewColumn -File 'CustomSITs.csv') -ScriptBlock {
-            if (-not $customSitsOk) { throw 'Get-DlpSensitiveInformationType failed, so this file cannot be built.' }
+            if (-not $customSitsOk) { throw (Get-DependencyMessage -Name 'Custom sensitive information types (raw)' -Cmdlet 'Get-DlpSensitiveInformationType') }
             ConvertTo-CustomSitRow -SensitiveTypes @($customSits)
         }
 
@@ -313,7 +345,7 @@ try {
         }
         $retentionPoliciesOk = Test-DataPointSucceeded -Name 'Retention policies (raw)'
         Invoke-DataPoint -Name 'Retention policies' -OutFile (Get-RawPath -File 'RetentionPolicies.csv') -Status $status -Columns (Get-PurviewColumn -File 'RetentionPolicies.csv') -ScriptBlock {
-            if (-not $retentionPoliciesOk) { throw 'Get-RetentionCompliancePolicy failed, so this file cannot be built.' }
+            if (-not $retentionPoliciesOk) { throw (Get-DependencyMessage -Name 'Retention policies (raw)' -Cmdlet 'Get-RetentionCompliancePolicy') }
             ConvertTo-RetentionPolicyRow -Policies @($retentionPolicies)
         }
 
@@ -322,8 +354,17 @@ try {
         }
         $retentionRulesOk = Test-DataPointSucceeded -Name 'Retention rules (raw)'
         Invoke-DataPoint -Name 'Retention rules' -OutFile (Get-RawPath -File 'RetentionRules.csv') -Status $status -Columns (Get-PurviewColumn -File 'RetentionRules.csv') -ScriptBlock {
-            if (-not $retentionRulesOk) { throw 'Get-RetentionComplianceRule failed, so this file cannot be built.' }
+            if (-not $retentionRulesOk) { throw (Get-DependencyMessage -Name 'Retention rules (raw)' -Cmdlet 'Get-RetentionComplianceRule') }
             ConvertTo-RetentionRuleRow -Rules @($retentionRules) -Policies @($retentionPolicies)
+        }
+
+        $policyConfig = Invoke-DataPoint -Name 'Policy config (raw)' -OutFile (Get-RawPath -File 'PolicyConfig_Full.json') -Status $status -PassThru -ScriptBlock {
+            Get-PolicyConfig
+        }
+        $policyConfigOk = Test-DataPointSucceeded -Name 'Policy config (raw)'
+        Invoke-DataPoint -Name 'Policy config' -OutFile (Get-RawPath -File 'PolicyConfig.csv') -Status $status -Columns (Get-PurviewColumn -File 'PolicyConfig.csv') -ScriptBlock {
+            if (-not $policyConfigOk) { throw (Get-DependencyMessage -Name 'Policy config (raw)' -Cmdlet 'Get-PolicyConfig') }
+            ConvertTo-PolicyConfigRow -Config @($policyConfig)
         }
     }
     else {

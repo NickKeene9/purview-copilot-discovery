@@ -1,0 +1,3 @@
+"UserPrincipalName","DisplayName","Mail","AccountEnabled","CreatedDateTime","HasLicense","AssignedSkus"
+"adele.vance_fabrikam.com#EXT#@contoso.onmicrosoft.com","Adele Vance (Fabrikam)","adele.vance@fabrikam.com","True","2025-11-03T09:15:00Z","True","Microsoft_365_Copilot"
+"pradeep.gupta_tailspintoys.com#EXT#@contoso.onmicrosoft.com","Pradeep Gupta (Tailspin Toys)","pradeep.gupta@tailspintoys.com","True","2024-06-20T14:00:00Z","False",""
