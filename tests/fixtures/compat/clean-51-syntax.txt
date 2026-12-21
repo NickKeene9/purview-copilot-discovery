@@ -1,0 +1,9 @@
+# path: lib/Example.ps1
+# expect: none
+$labels = @(1, 2, 3) | Select-Object -Skip 1
+$json = $labels | ConvertTo-Json -Depth 20
+Set-Content -Path 'Labels.json' -Value $json -Encoding UTF8
+$text = Get-Content -Path 'Labels.json' -Raw -Encoding UTF8
+$value = if ($text) { 'yes' } else { 'no' }
+$items = foreach ($label in $labels) { $label }
+

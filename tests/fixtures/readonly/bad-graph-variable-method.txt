@@ -1,0 +1,4 @@
+# path: collectors/Example.ps1
+# expect: ConstrainedParameter
+$verb = 'GET'
+Invoke-MgGraphRequest -Method $verb -Uri 'https://graph.microsoft.com/v1.0/organization'

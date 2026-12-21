@@ -1,0 +1,4 @@
+# path: lib/Example.ps1
+# expect: NewerSyntax|ParseError
+$tenant = $null
+${tenant}?.Name

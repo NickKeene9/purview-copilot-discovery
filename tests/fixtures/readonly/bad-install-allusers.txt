@@ -1,0 +1,3 @@
+# path: lib/Preflight.ps1
+# expect: ConstrainedParameter
+Install-Module -Name ExchangeOnlineManagement -Scope AllUsers -Force

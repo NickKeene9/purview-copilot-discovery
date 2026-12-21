@@ -1,0 +1,10 @@
+# path: Invoke-Example.ps1
+# expect: none
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force
+Install-Module -Name ExchangeOnlineManagement -Scope CurrentUser -Force
+. "$PSScriptRoot\lib\Preflight.ps1"
+& { Get-Date }
+$collector = Join-Path -Path $PSScriptRoot -ChildPath 'collectors\Licensing.ps1'
+$process = Start-Process -FilePath "$PSHOME\powershell.exe" -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $collector, '-CollectorTimeoutMinutes', '30') -PassThru -NoNewWindow
+if (-not $process.WaitForExit(1000)) { $process.Kill() }
+

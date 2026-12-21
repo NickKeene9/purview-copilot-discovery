@@ -1,0 +1,4 @@
+# path: lib/Example.ps1
+# expect: RequiresNewerVersion
+#Requires -Version 7.0
+Get-Date

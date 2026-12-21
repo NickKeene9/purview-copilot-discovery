@@ -1,0 +1,3 @@
+# path: lib/Example.ps1
+# expect: DeniedCommand
+Invoke-RestMethod -Method Post -Uri 'https://graph.microsoft.com/v1.0/groups'

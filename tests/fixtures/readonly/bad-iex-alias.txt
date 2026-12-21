@@ -1,0 +1,4 @@
+# path: lib/Example.ps1
+# expect: DeniedCommand
+$code = 'Get-Date'
+iex $code

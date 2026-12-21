@@ -1,0 +1,3 @@
+# path: collectors/Example.ps1
+# expect: ForbiddenParameter
+Connect-IPPSSession -UserPrincipalName 'admin@contoso.com' -Device

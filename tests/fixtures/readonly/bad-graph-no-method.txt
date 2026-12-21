@@ -1,0 +1,3 @@
+# path: collectors/Example.ps1
+# expect: ConstrainedParameter
+Invoke-MgGraphRequest -Uri 'https://graph.microsoft.com/v1.0/organization'

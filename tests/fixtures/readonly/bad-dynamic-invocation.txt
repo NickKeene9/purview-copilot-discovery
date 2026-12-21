@@ -1,0 +1,4 @@
+# path: lib/Example.ps1
+# expect: DynamicInvocation
+$name = 'Get-Date'
+& $name

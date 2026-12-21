@@ -1,0 +1,10 @@
+# Run output contains client tenant data. Never commit it.
+Output/
+**/Imports/
+*.transcript.txt
+*.zip
+*.log
+
+# Local test results
+testResults.xml
+coverage.xml

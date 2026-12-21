@@ -1,0 +1,9 @@
+# path: tests/Example.Tests.ps1
+# expect: none
+Describe 'Example' {
+    It 'runs' {
+        $files = & git ls-files
+        @($files).Count | Should -BeGreaterOrEqual 0
+    }
+}
+

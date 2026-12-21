@@ -1,0 +1,3 @@
+# path: lib/Example.ps1
+# expect: NewerCommand
+1, 2 | Join-String -Separator ','

@@ -1,0 +1,7 @@
+# path: collectors/Example.ps1
+# expect: none
+Connect-MgGraph -Scopes 'Organization.Read.All', 'User.Read.All', 'Group.Read.All', 'Directory.Read.All' -NoWelcome -TenantId 'contoso.onmicrosoft.com'
+$org = Invoke-MgGraphRequest -Method GET -Uri 'https://graph.microsoft.com/v1.0/organization'
+$skus = Invoke-MgGraphRequest -Method:GET -Uri 'https://graph.microsoft.com/v1.0/subscribedSkus'
+Disconnect-MgGraph | Out-Null
+

@@ -1,0 +1,3 @@
+# path: lib/Example.ps1
+# expect: NewerParameter
+Get-Content -Path 'Labels.csv' -AsByteStream

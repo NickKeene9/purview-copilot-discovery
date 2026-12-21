@@ -1,0 +1,5 @@
+# path: lib/Example.ps1
+# expect: ParseError
+function Get-Broken {
+    Get-Date
+

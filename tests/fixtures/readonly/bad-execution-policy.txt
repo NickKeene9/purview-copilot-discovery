@@ -1,0 +1,3 @@
+# path: lib/Preflight.ps1
+# expect: ConstrainedParameter
+Set-ExecutionPolicy -ExecutionPolicy Bypass -Scope CurrentUser -Force

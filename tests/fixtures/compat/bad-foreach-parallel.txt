@@ -1,0 +1,3 @@
+# path: lib/Example.ps1
+# expect: NewerParameter
+1..2 | ForEach-Object -Parallel { $_ }

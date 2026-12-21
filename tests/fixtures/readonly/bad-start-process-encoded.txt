@@ -1,0 +1,3 @@
+# path: Invoke-Example.ps1
+# expect: ForbiddenArgument
+Start-Process -FilePath 'powershell.exe' -ArgumentList '-NoProfile -enc ZwBlAHQALQBkAGEAdABlAA=='

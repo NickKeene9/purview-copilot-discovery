@@ -1,0 +1,3 @@
+# path: collectors/Example.ps1
+# expect: WriteScopeString
+Connect-MgGraph -Scopes 'Organization.Read.All', 'User.ReadWrite.All' -NoWelcome

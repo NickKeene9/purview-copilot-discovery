@@ -1,0 +1,4 @@
+# path: lib/Example.ps1
+# expect: TenantWriteString
+$text = 'Remove-Label -Identity Confidential'
+Write-Output $text

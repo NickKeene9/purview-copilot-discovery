@@ -1,0 +1,3 @@
+# path: lib/Example.ps1
+# expect: VerbNotAllowed
+Microsoft.Online.SharePoint.PowerShell\Set-SPOSite -Identity 'https://contoso.sharepoint.com/sites/hr' -SharingCapability Disabled

@@ -1,0 +1,16 @@
+# path: collectors/Example.ps1
+# expect: none
+param([string]$OutputPath, [string]$AdminUpn)
+Connect-ExchangeOnline -UserPrincipalName $AdminUpn -ShowBanner:$false
+Connect-IPPSSession -UserPrincipalName $AdminUpn -ShowBanner:$false
+try {
+    $labels = @(Get-Label)
+    $labels | Select-Object -Property Name, Guid, Priority |
+        Export-Csv -Path (Join-Path -Path $OutputPath -ChildPath 'Labels.csv') -NoTypeInformation -Encoding UTF8
+    $labels | ConvertTo-Json -Depth 20 | Out-File -FilePath (Join-Path -Path $OutputPath -ChildPath 'Labels_Full.json') -Encoding UTF8
+    Write-Output 'Read with Get-SPOTenant and Get-DlpCompliancePolicy only.'
+}
+finally {
+    Disconnect-ExchangeOnline -Confirm:$false
+}
+

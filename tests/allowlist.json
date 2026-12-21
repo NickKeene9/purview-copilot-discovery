@@ -1,0 +1,172 @@
+{
+  "_comment": [
+    "Allowlist for tests/ReadOnly.Tests.ps1. JSON has no comment syntax, so every entry carries a 'comment' field that says why it is allowed.",
+    "The scanner parses every .ps1 and .psm1 file with the PowerShell AST and never runs them.",
+    "A command passes if: (1) its verb is in tenantVerbs, or (2) it is in localCommands or matches localPatterns, or (3) it is a function defined in this repo and listed in repoFunctions, or (4) the file is under testOnly.pathPrefix and the command is in testOnly.commands.",
+    "deniedCommands, deniedMethods, deniedTypeFactories, and the string checks always apply, even to commands that are otherwise allowed.",
+    "constrainedCommands add parameter rules on top of the allow decision. Invoke-MgGraphRequest is the only constrained entry allowed outside the verb and local lists.",
+    "Changing tenantVerbs is blocked by an integrity test: tenant cmdlets may only use Get, Export, Connect, Disconnect, and Test."
+  ],
+
+  "tenantVerbs": [
+    { "verb": "Get",        "comment": "Reads tenant or local state. Never changes it." },
+    { "verb": "Export",     "comment": "Exports data, for example Export-Csv (local) and Export-ContentExplorerData (tenant read)." },
+    { "verb": "Connect",    "comment": "Opens a session: Connect-MgGraph, Connect-ExchangeOnline, Connect-IPPSSession, Connect-SPOService." },
+    { "verb": "Disconnect", "comment": "Closes a session in each collector's finally block." },
+    { "verb": "Test",       "comment": "Checks state and returns a result, for example Test-Path." }
+  ],
+
+  "localCommands": [
+    { "name": "New-Item",            "comment": "Creates run folder directories and files on the local machine only." },
+    { "name": "Out-File",            "comment": "Writes local files under the run folder." },
+    { "name": "Add-Content",         "comment": "Appends to local files under the run folder." },
+    { "name": "Set-Content",         "comment": "Writes local files under the run folder." },
+    { "name": "Start-Process",       "comment": "Launches each collector as a child powershell.exe process. Constrained below." },
+    { "name": "Start-Transcript",    "comment": "Starts the local transcript under <run folder>\\logs." },
+    { "name": "Stop-Transcript",     "comment": "Stops the local transcript." },
+    { "name": "New-Object",          "comment": "Builds local .NET objects such as a Stopwatch or a List." },
+    { "name": "Compress-Archive",    "comment": "Zips the local run folder when -Zip is set." },
+    { "name": "Unblock-File",        "comment": "Removes the downloaded-file mark from repo scripts during preflight." },
+    { "name": "Install-Module",      "comment": "Installs missing modules during preflight with -InstallMissing. Constrained below to CurrentUser scope." },
+    { "name": "Import-Module",       "comment": "Loads modules into the current process." },
+    { "name": "Set-ExecutionPolicy", "comment": "Process scope only, so nothing persists after the window closes. Constrained below." },
+    { "name": "Join-Path",           "comment": "Builds local paths. Not listed in CLAUDE.md; added because every script needs it." },
+    { "name": "Split-Path",          "comment": "Splits local paths. Not listed in CLAUDE.md; added because every script needs it." },
+    { "name": "Resolve-Path",        "comment": "Resolves local paths. Not listed in CLAUDE.md." },
+    { "name": "Import-Csv",          "comment": "Reads local CSV files in the run folder and test fixtures. Not listed in CLAUDE.md." },
+    { "name": "Out-Null",            "comment": "Discards pipeline output. Not listed in CLAUDE.md." },
+    { "name": "Out-String",          "comment": "Converts objects to text for logs. Not listed in CLAUDE.md." },
+    { "name": "Add-Member",          "comment": "Adds properties to local objects. Not listed in CLAUDE.md." },
+    { "name": "New-TimeSpan",        "comment": "Computes durations for status files and timeouts. Not listed in CLAUDE.md." },
+    { "name": "Start-Sleep",         "comment": "Waits between child process polls. Not listed in CLAUDE.md." },
+    { "name": "Set-StrictMode",      "comment": "Turns on strict mode for the current script scope only. Not listed in CLAUDE.md." }
+  ],
+
+  "localPatterns": [
+    { "pattern": "Write-*",       "comment": "Console and stream output (Write-Host, Write-Warning, Write-Verbose, Write-Output)." },
+    { "pattern": "ConvertTo-*",   "comment": "Local object conversion, for example ConvertTo-Json." },
+    { "pattern": "ConvertFrom-*", "comment": "Local object conversion, for example ConvertFrom-Json." },
+    { "pattern": "Select-*",      "comment": "Pipeline filtering (Select-Object, Select-String)." },
+    { "pattern": "Sort-*",        "comment": "Pipeline sorting." },
+    { "pattern": "Group-*",       "comment": "Pipeline grouping." },
+    { "pattern": "Measure-*",     "comment": "Pipeline counting." },
+    { "pattern": "Where-*",       "comment": "Pipeline filtering." },
+    { "pattern": "ForEach-*",     "comment": "Pipeline iteration." }
+  ],
+
+  "repoFunctions": [],
+
+  "constrainedCommands": [
+    {
+      "name": "Invoke-MgGraphRequest",
+      "comment": "The only Graph call allowed outside Get-Mg* cmdlets. It must pass -Method GET as a literal.",
+      "requiredParameters": [ { "name": "Method", "allowedValuePattern": "^GET$" } ]
+    },
+    {
+      "name": "Set-ExecutionPolicy",
+      "comment": "Allowed only for the current process.",
+      "requiredParameters": [ { "name": "Scope", "allowedValuePattern": "^Process$" } ]
+    },
+    {
+      "name": "Install-Module",
+      "comment": "Allowed only for the current user, never machine-wide.",
+      "requiredParameters": [ { "name": "Scope", "allowedValuePattern": "^CurrentUser$" } ]
+    },
+    {
+      "name": "Start-Process",
+      "comment": "Allowed only to start powershell.exe (Windows PowerShell 5.1) for a collector, with -File and never -Command or -EncodedCommand.",
+      "requiredParameters": [ { "name": "FilePath", "allowedValuePattern": "(^|[\\\\/])powershell\\.exe$" } ],
+      "forbiddenArgumentPattern": "(^|[\\s'\"(,])[-/](e|ec|enc\\w*|c|com\\w*)(?=[\\s'\":,)]|$)"
+    },
+    {
+      "name": "Connect-IPPSSession",
+      "comment": "Connect-IPPSSession has no -Device parameter. CLAUDE.md says never use it.",
+      "forbiddenParameters": [ "Device" ]
+    }
+  ],
+
+  "dynamicInvocations": [],
+
+  "deniedCommands": [
+    { "name": "Invoke-Expression", "comment": "Runs arbitrary strings. Never allowed." },
+    { "name": "iex",               "comment": "Alias of Invoke-Expression." },
+    { "name": "Invoke-Command",    "comment": "Runs script blocks remotely or out of band." },
+    { "name": "icm",               "comment": "Alias of Invoke-Command." },
+    { "name": "Add-Type",          "comment": "Compiles and runs arbitrary code." },
+    { "name": "Start-Job",         "comment": "Runs script blocks in a background process outside the collector contract." },
+    { "name": "Invoke-RestMethod", "comment": "Raw HTTP calls can POST, PATCH, or DELETE. Use Get-* cmdlets or Invoke-MgGraphRequest -Method GET." },
+    { "name": "irm",               "comment": "Alias of Invoke-RestMethod." },
+    { "name": "Invoke-WebRequest", "comment": "Raw HTTP calls can POST, PATCH, or DELETE." },
+    { "name": "iwr",               "comment": "Alias of Invoke-WebRequest." }
+  ],
+
+  "deniedMethods": [
+    { "name": "Invoke",              "comment": "ScriptBlock.Invoke() bypasses the command scan. Use & $block with a dynamicInvocations entry." },
+    { "name": "InvokeReturnAsIs",    "comment": "Same as Invoke." },
+    { "name": "InvokeScript",        "comment": "$ExecutionContext.InvokeCommand.InvokeScript runs arbitrary strings." },
+    { "name": "NewScriptBlock",      "comment": "Builds script blocks from strings." },
+    { "name": "AddScript",           "comment": "[powershell] AddScript runs arbitrary strings." },
+    { "name": "ExecuteQuery",        "comment": "CSOM ExecuteQuery commits pending changes." },
+    { "name": "ExecuteQueryAsync",   "comment": "CSOM ExecuteQuery commits pending changes." },
+    { "name": "UploadString",        "comment": "WebClient upload sends data out." },
+    { "name": "UploadData",          "comment": "WebClient upload sends data out." },
+    { "name": "UploadFile",          "comment": "WebClient upload sends data out." },
+    { "name": "UploadValues",        "comment": "WebClient upload sends data out." },
+    { "name": "PostAsync",           "comment": "HttpClient write call." },
+    { "name": "PutAsync",            "comment": "HttpClient write call." },
+    { "name": "PatchAsync",          "comment": "HttpClient write call." },
+    { "name": "DeleteAsync",         "comment": "HttpClient write call." },
+    { "name": "SendAsync",           "comment": "HttpClient call with any method." },
+    { "name": "GetResponse",         "comment": "HttpWebRequest call with any method." }
+  ],
+
+  "deniedTypeFactories": [
+    { "type": "scriptblock",                              "comment": "[scriptblock]::Create builds code from strings." },
+    { "type": "System.Management.Automation.ScriptBlock", "comment": "Full name of scriptblock." },
+    { "type": "powershell",                               "comment": "[powershell]::Create runs code outside the scan." },
+    { "type": "System.Management.Automation.PowerShell",  "comment": "Full name of powershell." },
+    { "type": "runspacefactory",                          "comment": "Runspaces run code outside the scan." },
+    { "type": "System.Management.Automation.Runspaces.RunspaceFactory", "comment": "Full name of runspacefactory." }
+  ],
+
+  "testOnly": {
+    "pathPrefix": "tests/",
+    "comment": "Pester and analyzer commands are allowed only in files under tests/.",
+    "commands": [
+      { "name": "Describe",                "comment": "Pester block." },
+      { "name": "Context",                 "comment": "Pester block." },
+      { "name": "It",                      "comment": "Pester test." },
+      { "name": "Should",                  "comment": "Pester assertion." },
+      { "name": "BeforeAll",               "comment": "Pester setup." },
+      { "name": "BeforeEach",              "comment": "Pester setup." },
+      { "name": "AfterAll",                "comment": "Pester teardown." },
+      { "name": "AfterEach",               "comment": "Pester teardown." },
+      { "name": "BeforeDiscovery",         "comment": "Pester discovery setup." },
+      { "name": "Mock",                    "comment": "Pester mock. Mocks replace cmdlets, so nothing reaches a tenant." },
+      { "name": "InModuleScope",           "comment": "Pester module scope." },
+      { "name": "Invoke-Pester",           "comment": "Runs the local test suite." },
+      { "name": "New-PesterConfiguration", "comment": "Builds the local Pester configuration object." },
+      { "name": "Invoke-ScriptAnalyzer",   "comment": "Runs local static analysis." },
+      { "name": "git",                     "comment": "Lists tracked files for the em dash scan (git ls-files). Read-only." }
+    ]
+  },
+
+  "stringChecks": {
+    "comment": "Every string literal in a scanned file is checked so a write cmdlet or a write Graph scope cannot be smuggled through Start-Process arguments, splatting, or a variable.",
+    "writeVerbs": [
+      "Set", "New", "Remove", "Add", "Enable", "Disable", "Update", "Grant", "Revoke", "Clear",
+      "Start", "Stop", "Restore", "Register", "Unregister", "Install", "Uninstall", "Move", "Rename",
+      "Reset", "Suspend", "Resume", "Lock", "Unlock", "Block", "Unblock", "Approve", "Deny",
+      "Invoke", "Import", "Publish", "Send", "Submit", "Sync", "Push", "Copy", "Merge", "Initialize", "Complete"
+    ],
+    "tenantNounPrefixes": [
+      "SPO", "PnP", "Mg", "Label", "Dlp", "AutoSensitivityLabel", "Retention", "Compliance", "Protection",
+      "Mailbox", "DistributionGroup", "UnifiedGroup", "IRM", "AdminAuditLog", "Organization", "AipService",
+      "Exo", "CsTeams", "CsOnline", "Team", "Entra", "AzureAD", "Msol", "RoleGroup", "ManagementRole",
+      "InformationBarrier", "Transport", "Hosted", "Safe", "Antiphish", "Malware", "Quarantine",
+      "Insider", "Supervisory", "CaseHold", "eDiscovery", "MailUser", "MailContact", "Recipient",
+      "ActivityAlert", "ProtectionAlert", "AuditConfig", "UnifiedAuditLog"
+    ],
+    "writeScopePattern": "(?i)\\b[A-Za-z]+\\.(ReadWrite|Write|Manage|Send|Create|Delete|FullControl)(\\.[A-Za-z]+)*\\b"
+  }
+}
