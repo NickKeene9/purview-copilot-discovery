@@ -52,7 +52,7 @@
     Install missing modules for the current user during preflight.
 
 .PARAMETER Zip
-    Zip the run folder after packaging.
+    Zip the run folder after packaging, to <run folder>.zip next to the folder.
 
 .PARAMETER CollectorTimeoutMinutes
     Minutes each collector may run before it is stopped and marked TimedOut. Default 30.
@@ -70,8 +70,13 @@
     .\Invoke-PurviewDiscovery.ps1 -TenantName contoso -AdminUpn admin@contoso.com -Section Purview -ResumeFolder .\Output\contoso_20260101-0900 -BrowserAuth
 
 .NOTES
-    Exit codes: 0 every section succeeded, 1 one or more sections did not succeed,
-    2 preflight or input failed before any section ran.
+    After the collectors, the findings engine and packaging rebuild Findings.md,
+    Findings.csv, Summary.md, Summary.csv, ManualSteps.md, RunManifest.json, and Hashes.csv
+    from every file in the run folder, so a -Section rerun into a -ResumeFolder updates them.
+    Hashes.csv is written after the transcript stops, so it covers the final transcript.
+
+    Exit codes: 0 every section, the findings, and packaging succeeded; 1 something did not
+    succeed (see the summary); 2 preflight or input failed before any section ran.
 #>
 [CmdletBinding()]
 param(
@@ -121,6 +126,7 @@ Set-StrictMode -Version 2.0
 $repoRoot = $PSScriptRoot
 Import-Module -Name (Join-Path -Path $repoRoot -ChildPath 'lib/Common.psm1') -Force
 . "$PSScriptRoot/lib/Preflight.ps1"
+. "$PSScriptRoot/lib/Package.ps1"
 
 function Invoke-Collector {
     <#
@@ -348,16 +354,17 @@ catch {
 }
 
 $exitCode = 1
+$readyToHash = $false
+$failed = @()
+$findingsResult = 'Failed'
+$packagingResult = 'Failed'
 try {
     Write-Step -Message ('Run folder: {0}' -f $runFolder)
 
     # Run.json identifies the tenant and keeps one entry per invocation, so a resumed
     # folder records every rerun. Packaging builds RunManifest.json from it.
     $runInfoPath = Join-Path -Path $statusFolder -ChildPath 'Run.json'
-    $runInfo = $null
-    if (Test-Path -LiteralPath $runInfoPath -PathType Leaf) {
-        $runInfo = [System.IO.File]::ReadAllText($runInfoPath) | ConvertFrom-Json
-    }
+    $runInfo = Get-RunInfo -RunFolder $runFolder
     if ($null -eq $runInfo) {
         $runInfo = [pscustomobject]@{
             TenantName   = $TenantName
@@ -408,21 +415,36 @@ try {
         Write-Step -Message 'The raw data is unaffected. Fix the cause, then rerun one section with -Section and -ResumeFolder to rebuild the findings.' -Level Detail
     }
 
-    # Packaging (lib\Package.ps1) is added in a later build phase.
-    if ($Zip) { Write-Step -Message '-Zip has no effect until packaging is built.' -Level Detail }
-
-    $invocation = [pscustomobject]@{
+    $modules = @()
+    if ($null -ne $preflight) {
+        $modules = @($preflight.Modules | ForEach-Object { [pscustomobject][ordered]@{ Name = $_.Name; Version = $_.Version; Status = $_.Status } })
+    }
+    $invocation = [pscustomobject][ordered]@{
         StartUtc     = $invocationStartUtc
         EndUtc       = Get-UtcTimestamp
         ToolVersion  = $toolVersion
         Operator     = $AdminUpn
         MachineName  = [Environment]::MachineName
         PSVersion    = $PSVersionTable.PSVersion.ToString()
+        PSEdition    = [string]$PSVersionTable.PSEdition
         Parameters   = [pscustomobject]$parameters
+        Modules      = [object[]]$modules
         Sections     = @($results | Select-Object -Property Section, Result, Error, DurationSeconds)
         Findings     = $findingsResult
+        Packaging    = $null
     }
     $runInfo.Invocations = @(@($runInfo.Invocations) + $invocation)
+
+    # Packaging is rebuilt from the whole folder, like the findings. Export-RunPackage never
+    # throws and sets $invocation.Packaging before it writes the manifest.
+    Write-Section -Title 'Packaging'
+    $package = Export-RunPackage -RunFolder $runFolder -RunInfo $runInfo -TenantName $TenantName
+    foreach ($step in @($package.Steps)) {
+        $level = 'Ok'
+        if ($step.Result -ne 'Success') { $level = 'Info' }
+        Write-Step -Message ('{0,-28} {1}' -f $step.Name, $step.Result) -Level $level
+    }
+    $packagingResult = $package.Result
     Save-Json -InputObject $runInfo -Path $runInfoPath -Depth 8
 
     Write-Section -Title 'Summary'
@@ -431,15 +453,47 @@ try {
         if ($row.Result -eq 'Success') { $level = 'Ok' }
         Write-Step -Message ('{0,-17} {1,-9} {2,7}s' -f $row.Section, $row.Result, $row.DurationSeconds) -Level $level
     }
+    Write-Step -Message ('{0,-17} {1}' -f 'Findings', $findingsResult)
+    Write-Step -Message ('{0,-17} {1}' -f 'Packaging', $packagingResult)
     Write-Step -Message ('Run folder: {0}' -f $runFolder)
+    Write-Step -Message 'Open Summary.md first, then Findings.md and ManualSteps.md.' -Level Detail
     Write-Step -Message 'The run folder contains client data. Store it per the engagement retention rules and delete it at close-out.' -Level Detail
 
     $failed = @($results | Where-Object { $_.Result -ne 'Success' })
-    if (($failed.Count -eq 0) -and ($findingsResult -eq 'Success')) { $exitCode = 0 }
+    $readyToHash = $true
 }
 finally {
     if ($transcribing) {
         try { Stop-Transcript | Out-Null } catch { Write-Warn -Message ('Could not stop the transcript: {0}' -f $_.Exception.Message) }
+    }
+}
+
+# Hashes.csv and the zip come last, after the transcript has stopped, so the hashes cover
+# every file in its final form. Their console lines are not in the transcript.
+$hashResult = 'Failed'
+$zipResult = 'Success'
+if ($readyToHash) {
+    $hashes = Export-FileHashList -RunFolder $runFolder
+    $hashResult = $hashes.Result
+    if ($hashes.Result -eq 'Failed') {
+        Write-Warn -Message 'Hashes.csv was not written. Rerun one section with -Section and -ResumeFolder to rebuild it.'
+    }
+    else {
+        Write-Step -Message ('Hashes.csv: {0} file(s). SHA-256 of Hashes.csv: {1}' -f $hashes.Files, $hashes.Sha256) -Level Ok
+        if ($hashes.Unreadable -gt 0) { Write-Warn -Message ('{0} file(s) could not be hashed. See the Error column in Hashes.csv.' -f $hashes.Unreadable) }
+    }
+    if ($Zip) {
+        $archive = Export-RunArchive -RunFolder $runFolder
+        $zipResult = $archive.Result
+        if ($archive.Result -eq 'Success') {
+            Write-Step -Message ('Zip: {0}' -f $archive.Path) -Level Ok
+            Write-Step -Message ('SHA-256 of the zip: {0}' -f $archive.Sha256) -Level Detail
+            Write-Step -Message 'The zip contains client data. Move it only to storage the engagement approves.' -Level Detail
+        }
+    }
+    if (($failed.Count -eq 0) -and ($findingsResult -eq 'Success') -and ($packagingResult -eq 'Success') -and
+        ($hashResult -eq 'Success') -and ($zipResult -eq 'Success')) {
+        $exitCode = 0
     }
 }
 exit $exitCode

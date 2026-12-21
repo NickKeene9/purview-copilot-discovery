@@ -1,0 +1,232 @@
+{
+  "ManifestVersion": 1,
+  "Tool": "purview-copilot-discovery",
+  "ToolVersion": "0.1.0",
+  "RunId": "11111111-2222-4333-8444-555555555555",
+  "TenantName": "contoso",
+  "RunFolder": "contoso_20261201-0900",
+  "StartUtc": "2026-12-01T09:00:00.0000000Z",
+  "EndUtc": "2026-12-02T14:21:00.0000000Z",
+  "GeneratedUtc": "2026-12-02T14:21:05.0000000Z",
+  "Operator": "admin@contoso.com",
+  "MachineName": "WS-CONTOSO-01",
+  "PSVersion": "5.1.26100.2161",
+  "PSEdition": "Desktop",
+  "Modules": [
+    {
+      "Name": "Microsoft.Graph.Authentication",
+      "Version": "2.25.0",
+      "Status": "Present",
+      "RecordedUtc": "2026-12-01T09:00:00.0000000Z"
+    },
+    {
+      "Name": "Microsoft.Graph.Identity.DirectoryManagement",
+      "Version": "2.25.0",
+      "Status": "Present",
+      "RecordedUtc": "2026-12-01T09:00:00.0000000Z"
+    },
+    {
+      "Name": "Microsoft.Graph.Users",
+      "Version": "2.25.0",
+      "Status": "Present",
+      "RecordedUtc": "2026-12-01T09:00:00.0000000Z"
+    },
+    {
+      "Name": "Microsoft.Graph.Groups",
+      "Version": "2.25.0",
+      "Status": "Present",
+      "RecordedUtc": "2026-12-01T09:00:00.0000000Z"
+    },
+    {
+      "Name": "Microsoft.Online.SharePoint.PowerShell",
+      "Version": "16.0.25715.12000",
+      "Status": "Present",
+      "RecordedUtc": "2026-12-01T09:00:00.0000000Z"
+    },
+    {
+      "Name": "ExchangeOnlineManagement",
+      "Version": "3.7.1",
+      "Status": "Present",
+      "RecordedUtc": "2026-12-02T14:00:00.0000000Z"
+    }
+  ],
+  "ModulesNote": null,
+  "Parameters": {
+    "TenantName": "contoso",
+    "AdminUpn": "admin@contoso.com",
+    "Section": [
+      "ContentExplorer"
+    ],
+    "ResumeFolder": "C:\\Discovery\\Output\\contoso_20261201-0900"
+  },
+  "Sections": [
+    {
+      "Section": "Licensing",
+      "Result": "Success",
+      "StartTimeUtc": "2026-12-01T09:00:10.0000000Z",
+      "EndTimeUtc": "2026-12-01T09:01:40.0000000Z",
+      "DataPoints": 8,
+      "FailedDataPoints": 0,
+      "FailedNames": [],
+      "Error": ""
+    },
+    {
+      "Section": "Purview",
+      "Result": "Success",
+      "StartTimeUtc": "2026-12-01T09:01:45.0000000Z",
+      "EndTimeUtc": "2026-12-01T09:08:20.0000000Z",
+      "DataPoints": 14,
+      "FailedDataPoints": 0,
+      "FailedNames": [],
+      "Error": ""
+    },
+    {
+      "Section": "SharePoint",
+      "Result": "Success",
+      "StartTimeUtc": "2026-12-01T09:08:25.0000000Z",
+      "EndTimeUtc": "2026-12-01T09:12:05.0000000Z",
+      "DataPoints": 3,
+      "FailedDataPoints": 0,
+      "FailedNames": [],
+      "Error": ""
+    },
+    {
+      "Section": "ContentExplorer",
+      "Result": "Success",
+      "StartTimeUtc": "2026-12-02T14:00:15.0000000Z",
+      "EndTimeUtc": "2026-12-02T14:20:40.0000000Z",
+      "DataPoints": 1,
+      "FailedDataPoints": 0,
+      "FailedNames": [],
+      "Error": ""
+    },
+    {
+      "Section": "ActivityExplorer",
+      "Result": "Not run",
+      "StartTimeUtc": null,
+      "EndTimeUtc": null,
+      "DataPoints": 0,
+      "FailedDataPoints": 0,
+      "FailedNames": [],
+      "Error": null
+    }
+  ],
+  "Findings": {
+    "Result": "Success",
+    "Available": true,
+    "Detail": "",
+    "Counts": {
+      "High": 7,
+      "Medium": 9,
+      "Low": 3,
+      "Info": 4,
+      "Not evaluated": 0,
+      "Rule errors": 0,
+      "Did not fire": 8
+    }
+  },
+  "Invocations": [
+    {
+      "StartUtc": "2026-12-01T09:00:00.0000000Z",
+      "EndUtc": "2026-12-01T09:12:30.0000000Z",
+      "ToolVersion": "0.1.0",
+      "Operator": "admin@contoso.com",
+      "MachineName": "WS-CONTOSO-01",
+      "PSVersion": "5.1.26100.2161",
+      "PSEdition": "Desktop",
+      "Parameters": {
+        "TenantName": "contoso",
+        "AdminUpn": "admin@contoso.com"
+      },
+      "Modules": [
+        {
+          "Name": "Microsoft.Graph.Authentication",
+          "Version": "2.25.0",
+          "Status": "Present"
+        },
+        {
+          "Name": "Microsoft.Graph.Identity.DirectoryManagement",
+          "Version": "2.25.0",
+          "Status": "Present"
+        },
+        {
+          "Name": "Microsoft.Graph.Users",
+          "Version": "2.25.0",
+          "Status": "Present"
+        },
+        {
+          "Name": "Microsoft.Graph.Groups",
+          "Version": "2.25.0",
+          "Status": "Present"
+        },
+        {
+          "Name": "ExchangeOnlineManagement",
+          "Version": "3.7.1",
+          "Status": "Present"
+        },
+        {
+          "Name": "Microsoft.Online.SharePoint.PowerShell",
+          "Version": "16.0.25715.12000",
+          "Status": "Present"
+        }
+      ],
+      "Sections": [
+        {
+          "Section": "Licensing",
+          "Result": "Success",
+          "Error": null,
+          "DurationSeconds": 92.1
+        },
+        {
+          "Section": "Purview",
+          "Result": "Success",
+          "Error": null,
+          "DurationSeconds": 397.4
+        },
+        {
+          "Section": "SharePoint",
+          "Result": "Success",
+          "Error": null,
+          "DurationSeconds": 221.0
+        }
+      ],
+      "Findings": "Success",
+      "Packaging": "Success"
+    },
+    {
+      "StartUtc": "2026-12-02T14:00:00.0000000Z",
+      "EndUtc": "2026-12-02T14:21:00.0000000Z",
+      "ToolVersion": "0.1.0",
+      "Operator": "admin@contoso.com",
+      "MachineName": "WS-CONTOSO-01",
+      "PSVersion": "5.1.26100.2161",
+      "PSEdition": "Desktop",
+      "Parameters": {
+        "TenantName": "contoso",
+        "AdminUpn": "admin@contoso.com",
+        "Section": [
+          "ContentExplorer"
+        ],
+        "ResumeFolder": "C:\\Discovery\\Output\\contoso_20261201-0900"
+      },
+      "Modules": [
+        {
+          "Name": "ExchangeOnlineManagement",
+          "Version": "3.7.1",
+          "Status": "Present"
+        }
+      ],
+      "Sections": [
+        {
+          "Section": "ContentExplorer",
+          "Result": "Success",
+          "Error": null,
+          "DurationSeconds": 1225.3
+        }
+      ],
+      "Findings": "Success",
+      "Packaging": "Success"
+    }
+  ],
+  "DataHandling": "This folder contains client data. Store it per the engagement retention rules and delete it at close-out."
+}

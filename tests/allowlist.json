@@ -163,7 +163,8 @@
       { "name": "Invoke-ScriptAnalyzer",   "comment": "Runs local static analysis." },
       { "name": "git",                     "comment": "Lists tracked files for the em dash scan (git ls-files). Read-only." },
       { "name": "Copy-Item",               "comment": "Copies the stub collector into a temporary test folder." },
-      { "name": "chmod",                   "comment": "Marks the test shim executable on Linux and macOS test machines." }
+      { "name": "chmod",                   "comment": "Marks the test shim executable on Linux and macOS test machines." },
+      { "name": "Expand-Archive",          "comment": "Opens a test zip inside the Pester TestDrive to check its contents. Local files only." }
     ]
   },
 

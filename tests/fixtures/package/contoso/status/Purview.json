@@ -1,0 +1,149 @@
+{
+  "Section": "Purview",
+  "Result": "Success",
+  "StartTimeUtc": "2026-12-01T09:01:45.0000000Z",
+  "EndTimeUtc": "2026-12-01T09:08:20.0000000Z",
+  "Error": null,
+  "DataPoints": [
+    {
+      "Name": "AuditConfig",
+      "Result": "Success",
+      "RowCount": 1,
+      "OutputFile": "raw\\Purview\\AuditConfig.csv",
+      "RawOutputFile": "raw\\Purview\\AuditConfig_Full.json",
+      "Cmdlet": null,
+      "Error": null,
+      "DurationSeconds": 0.5
+    },
+    {
+      "Name": "AutoLabelPolicies",
+      "Result": "Success",
+      "RowCount": 1,
+      "OutputFile": "raw\\Purview\\AutoLabelPolicies.csv",
+      "RawOutputFile": "raw\\Purview\\AutoLabelPolicies_Full.json",
+      "Cmdlet": null,
+      "Error": null,
+      "DurationSeconds": 0.5
+    },
+    {
+      "Name": "AutoLabelRules",
+      "Result": "Success",
+      "RowCount": 1,
+      "OutputFile": "raw\\Purview\\AutoLabelRules.csv",
+      "RawOutputFile": "raw\\Purview\\AutoLabelRules_Full.json",
+      "Cmdlet": null,
+      "Error": null,
+      "DurationSeconds": 0.5
+    },
+    {
+      "Name": "CustomSITs",
+      "Result": "Success",
+      "RowCount": 1,
+      "OutputFile": "raw\\Purview\\CustomSITs.csv",
+      "RawOutputFile": "raw\\Purview\\CustomSITs_Full.json",
+      "Cmdlet": null,
+      "Error": null,
+      "DurationSeconds": 0.5
+    },
+    {
+      "Name": "DlpPolicies",
+      "Result": "Success",
+      "RowCount": 3,
+      "OutputFile": "raw\\Purview\\DlpPolicies.csv",
+      "RawOutputFile": "raw\\Purview\\DlpPolicies_Full.json",
+      "Cmdlet": null,
+      "Error": null,
+      "DurationSeconds": 0.5
+    },
+    {
+      "Name": "DlpRules_LabelCheck",
+      "Result": "Success",
+      "RowCount": 5,
+      "OutputFile": "raw\\Purview\\DlpRules_LabelCheck.csv",
+      "RawOutputFile": null,
+      "Cmdlet": null,
+      "Error": null,
+      "DurationSeconds": 0.5
+    },
+    {
+      "Name": "DlpRules",
+      "Result": "Success",
+      "RowCount": 5,
+      "OutputFile": "raw\\Purview\\DlpRules.csv",
+      "RawOutputFile": "raw\\Purview\\DlpRules_Full.json",
+      "Cmdlet": null,
+      "Error": null,
+      "DurationSeconds": 0.5
+    },
+    {
+      "Name": "IRMConfig",
+      "Result": "Success",
+      "RowCount": 1,
+      "OutputFile": "raw\\Purview\\IRMConfig.csv",
+      "RawOutputFile": "raw\\Purview\\IRMConfig_Full.json",
+      "Cmdlet": null,
+      "Error": null,
+      "DurationSeconds": 0.5
+    },
+    {
+      "Name": "LabelPolicies",
+      "Result": "Success",
+      "RowCount": 2,
+      "OutputFile": "raw\\Purview\\LabelPolicies.csv",
+      "RawOutputFile": "raw\\Purview\\LabelPolicies_Full.json",
+      "Cmdlet": null,
+      "Error": null,
+      "DurationSeconds": 0.5
+    },
+    {
+      "Name": "LabelPolicySettings",
+      "Result": "Success",
+      "RowCount": 17,
+      "OutputFile": "raw\\Purview\\LabelPolicySettings.csv",
+      "RawOutputFile": null,
+      "Cmdlet": null,
+      "Error": null,
+      "DurationSeconds": 0.5
+    },
+    {
+      "Name": "Labels",
+      "Result": "Success",
+      "RowCount": 12,
+      "OutputFile": "raw\\Purview\\Labels.csv",
+      "RawOutputFile": "raw\\Purview\\Labels_Full.json",
+      "Cmdlet": null,
+      "Error": null,
+      "DurationSeconds": 0.5
+    },
+    {
+      "Name": "MailEnabledSecurityGroups",
+      "Result": "Success",
+      "RowCount": 3,
+      "OutputFile": "raw\\Purview\\MailEnabledSecurityGroups.csv",
+      "RawOutputFile": "raw\\Purview\\MailEnabledSecurityGroups_Full.json",
+      "Cmdlet": null,
+      "Error": null,
+      "DurationSeconds": 0.5
+    },
+    {
+      "Name": "RetentionPolicies",
+      "Result": "Success",
+      "RowCount": 2,
+      "OutputFile": "raw\\Purview\\RetentionPolicies.csv",
+      "RawOutputFile": "raw\\Purview\\RetentionPolicies_Full.json",
+      "Cmdlet": null,
+      "Error": null,
+      "DurationSeconds": 0.5
+    },
+    {
+      "Name": "RetentionRules",
+      "Result": "Success",
+      "RowCount": 2,
+      "OutputFile": "raw\\Purview\\RetentionRules.csv",
+      "RawOutputFile": "raw\\Purview\\RetentionRules_Full.json",
+      "Cmdlet": null,
+      "Error": null,
+      "DurationSeconds": 0.5
+    }
+  ]
+}

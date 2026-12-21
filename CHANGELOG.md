@@ -8,6 +8,13 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- `lib/Package.ps1`: packaging, rebuilt from the whole run folder after every invocation, so a `-Section -ResumeFolder` rerun updates it. Writes `Summary.md` and `Summary.csv` (run details, the merged result of every section with failed data point names, key counts for labels, label policies, DLP policies and rules, sites, Copilot users, and Purview Suite users, finding counts by severity, and the rerun command for any section that did not succeed), `ManualSteps.md`, and `RunManifest.json` (tool version, run ID, UTC start and end, operator, machine, PowerShell edition and version, module versions across invocations, parameters, section results, findings counts, and every invocation). Each output is built in its own try/catch.
+- `Hashes.csv`: SHA-256, size, and last write time of every file in the run folder except itself, in ordinal path order. It is written after the orchestrator transcript stops, so it covers every file in its final form. The SHA-256 of `Hashes.csv` is printed.
+- `-Zip`: `Compress-Archive` of the run folder to `<run folder>.zip` next to it (never inside it), replaced on a rerun. The zip's SHA-256 is printed.
+- `templates/Summary.md.template`, and `templates/ManualSteps.md` with the portal-only steps: Content explorer and Activity explorer (only when their optional collectors did not succeed), SharePoint Advanced Management data access governance reports, the DSPM for AI oversharing assessment, label and DLP policy screenshots, and the Rights Management super user feature, each with the `Imports\` subfolder to save it in. Packaging creates those subfolders.
+- `status/Run.json` invocations now record `PSEdition`, the module versions from preflight, and the packaging result.
+- Package fixtures (`tests/fixtures/package`: section status files and a two-invocation `Run.json` for the contoso run) and the expected `Summary.md`, `Summary.csv`, `ManualSteps.md`, and `RunManifest.json`.
+- `tests/Package.Tests.ps1`: templates, golden outputs, key count and section state edge cases, a failed output that does not stop the others, `Hashes.csv` checks (every file, ordinal order, hashes match), zip checks, and an orchestrator run that reruns one section into the same folder and checks that every packaged file, `Hashes.csv`, and the zip are rebuilt.
 - `rules/findings.json`: the 31 initial rules from CLAUDE.md (LIC, AUD, LBL, DLP, SPO), each with severity, source, evidence columns, impact, recommendation, and a phase reference from the engagement's Discovery, Taxonomy, and Policies steps.
 - `lib/Findings.psm1`: findings engine. Simple checks are parsed by a fixed grammar (`Column -op value`, joined with `-and` / `-or`) and evaluated by comparing CSV cells in code; no script block is built from rule text and nothing in a rule is ever run. Each rule ends as Fired, NotFired, NotEvaluated (its data is missing, with the section result), or Error (invalid rule, or a column it reads is missing). Sources are limited to `<Section>/<File>.csv` under the run folder's `raw` folder. Writes `Findings.md` (grouped by severity, with evidence, impact, recommendation, and phase; tenant values are escaped) and `Findings.csv` (one row per rule).
 - `lib/Checks.ps1`: named checks for LIC-004, LBL-001, LBL-004, LBL-007, DLP-004, and SPO-010, called only through a literal dispatch switch.
@@ -37,6 +44,8 @@ All notable changes to this project are recorded here. The format follows
 
 ### Changed
 
+- The orchestrator exit code is 0 only when every section, the findings, packaging, `Hashes.csv`, and the zip (when requested) succeed.
+- `ConvertTo-MarkdownText` moved from `lib/Findings.psm1` to `lib/Common.psm1`, so packaging can escape tenant values without the findings engine.
 - `ConvertTo-BoolValue`, `ConvertTo-TextValue`, and `ConvertTo-DateText` moved from `lib/Purview.psm1` to `lib/Common.psm1`, so the SharePoint collector can use them.
 - Golden file tests compare JSON files after a parse and a compact rewrite, because Windows PowerShell 5.1 and PowerShell 7 indent `ConvertTo-Json` output differently.
 - Read-only scanner: a command with forbidden parameters (Connect-IPPSSession) may not be splatted, because splatting would hide them.

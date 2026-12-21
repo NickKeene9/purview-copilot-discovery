@@ -1,0 +1,35 @@
+# Discovery summary: {{TenantName}}
+
+Generated {{GeneratedUtc}} UTC from the files in this run folder. The discovery was read-only: nothing was changed in the tenant, and nothing left this machine.
+
+This folder contains client data. Store it per the engagement retention rules and delete it at close-out.
+
+## Run
+
+{{RunTable}}
+
+## Sections
+
+{{SectionTable}}
+
+{{RerunNote}}
+
+## Key counts
+
+{{KeyCountTable}}
+
+## Findings
+
+{{FindingTable}}
+
+Findings.md lists each finding with its evidence, impact, recommendation, and plan phase. Findings.csv has the same content for filtering.
+
+## Files in this folder
+
+- `Findings.md`, `Findings.csv`: findings from `rules\findings.json`.
+- `ManualSteps.md`: portal-only exports to collect by hand, and where to save each one in `Imports\`.
+- `RunManifest.json`: tool version, run ID, operator, machine, PowerShell and module versions, parameters, and section results for every invocation.
+- `Hashes.csv`: SHA-256 of every file in this folder, taken at the end of the newest invocation. Rerunning a section rebuilds it.
+- `raw\<Section>\`: the collected data, as CSV and full JSON.
+- `status\`: one status file per section, plus `Run.json`.
+- `logs\`: transcripts.

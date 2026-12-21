@@ -631,26 +631,6 @@ function Get-FindingResult {
 
 #region Reports
 
-function ConvertTo-MarkdownText {
-    <#
-    .SYNOPSIS
-        Escapes tenant data for Markdown, so values cannot add formatting, links, or HTML.
-    .PARAMETER Text
-        Text to escape.
-    .EXAMPLE
-        ConvertTo-MarkdownText -Text 'adele.vance_fabrikam.com#EXT#@contoso.onmicrosoft.com'
-    #>
-    [CmdletBinding()]
-    [OutputType([string])]
-    param(
-        [AllowNull()][AllowEmptyString()][string]$Text
-    )
-    if ($null -eq $Text) { return '' }
-    # Brackets are escaped, so no link can form, and < > are escaped, so no HTML can form.
-    $escaped = [regex]::Replace($Text, '([\\`*_{}\[\]<>|~])', '\$1')
-    return ($escaped -replace "[`r`n]+", ' ')
-}
-
 function Get-FindingCountRow {
     <#
     .SYNOPSIS
@@ -845,7 +825,6 @@ Export-ModuleMember -Function @(
     'Get-FindingContext',
     'Get-SeverityRank',
     'Get-FindingResult',
-    'ConvertTo-MarkdownText',
     'Get-FindingCountRow',
     'ConvertTo-FindingMarkdown',
     'ConvertTo-FindingCsvRow',

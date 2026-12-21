@@ -1,0 +1,89 @@
+{
+  "Section": "Licensing",
+  "Result": "Success",
+  "StartTimeUtc": "2026-12-01T09:00:10.0000000Z",
+  "EndTimeUtc": "2026-12-01T09:01:40.0000000Z",
+  "Error": null,
+  "DataPoints": [
+    {
+      "Name": "CopilotUsers",
+      "Result": "Success",
+      "RowCount": 4,
+      "OutputFile": "raw\\Licensing\\CopilotUsers.csv",
+      "RawOutputFile": null,
+      "Cmdlet": null,
+      "Error": null,
+      "DurationSeconds": 0.5
+    },
+    {
+      "Name": "DynamicGroupRule",
+      "Result": "Success",
+      "RowCount": 1,
+      "OutputFile": "raw\\Licensing\\DynamicGroupRule.txt",
+      "RawOutputFile": null,
+      "Cmdlet": null,
+      "Error": null,
+      "DurationSeconds": 0.5
+    },
+    {
+      "Name": "EntraP1",
+      "Result": "Success",
+      "RowCount": 2,
+      "OutputFile": "raw\\Licensing\\EntraP1.csv",
+      "RawOutputFile": null,
+      "Cmdlet": null,
+      "Error": null,
+      "DurationSeconds": 0.5
+    },
+    {
+      "Name": "LicenseGroups",
+      "Result": "Success",
+      "RowCount": 3,
+      "OutputFile": "raw\\Licensing\\LicenseGroups.csv",
+      "RawOutputFile": null,
+      "Cmdlet": null,
+      "Error": null,
+      "DurationSeconds": 0.5
+    },
+    {
+      "Name": "Licenses",
+      "Result": "Success",
+      "RowCount": 5,
+      "OutputFile": "raw\\Licensing\\Licenses.csv",
+      "RawOutputFile": null,
+      "Cmdlet": null,
+      "Error": null,
+      "DurationSeconds": 0.5
+    },
+    {
+      "Name": "PurviewSuiteUsers",
+      "Result": "Success",
+      "RowCount": 3,
+      "OutputFile": "raw\\Licensing\\PurviewSuiteUsers.csv",
+      "RawOutputFile": null,
+      "Cmdlet": null,
+      "Error": null,
+      "DurationSeconds": 0.5
+    },
+    {
+      "Name": "ServicePlans",
+      "Result": "Success",
+      "RowCount": 11,
+      "OutputFile": "raw\\Licensing\\ServicePlans.csv",
+      "RawOutputFile": null,
+      "Cmdlet": null,
+      "Error": null,
+      "DurationSeconds": 0.5
+    },
+    {
+      "Name": "TenantInfo",
+      "Result": "Success",
+      "RowCount": 1,
+      "OutputFile": "raw\\Licensing\\TenantInfo.csv",
+      "RawOutputFile": null,
+      "Cmdlet": null,
+      "Error": null,
+      "DurationSeconds": 0.5
+    }
+  ]
+}

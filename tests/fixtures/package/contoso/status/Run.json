@@ -1,0 +1,109 @@
+{
+  "TenantName": "contoso",
+  "RunId": "11111111-2222-4333-8444-555555555555",
+  "CreatedUtc": "2026-12-01T09:00:00.0000000Z",
+  "ToolVersion": "0.1.0",
+  "Invocations": [
+    {
+      "StartUtc": "2026-12-01T09:00:00.0000000Z",
+      "EndUtc": "2026-12-01T09:12:30.0000000Z",
+      "ToolVersion": "0.1.0",
+      "Operator": "admin@contoso.com",
+      "MachineName": "WS-CONTOSO-01",
+      "PSVersion": "5.1.26100.2161",
+      "PSEdition": "Desktop",
+      "Parameters": {
+        "TenantName": "contoso",
+        "AdminUpn": "admin@contoso.com"
+      },
+      "Modules": [
+        {
+          "Name": "Microsoft.Graph.Authentication",
+          "Version": "2.25.0",
+          "Status": "Present"
+        },
+        {
+          "Name": "Microsoft.Graph.Identity.DirectoryManagement",
+          "Version": "2.25.0",
+          "Status": "Present"
+        },
+        {
+          "Name": "Microsoft.Graph.Users",
+          "Version": "2.25.0",
+          "Status": "Present"
+        },
+        {
+          "Name": "Microsoft.Graph.Groups",
+          "Version": "2.25.0",
+          "Status": "Present"
+        },
+        {
+          "Name": "ExchangeOnlineManagement",
+          "Version": "3.7.1",
+          "Status": "Present"
+        },
+        {
+          "Name": "Microsoft.Online.SharePoint.PowerShell",
+          "Version": "16.0.25715.12000",
+          "Status": "Present"
+        }
+      ],
+      "Sections": [
+        {
+          "Section": "Licensing",
+          "Result": "Success",
+          "Error": null,
+          "DurationSeconds": 92.1
+        },
+        {
+          "Section": "Purview",
+          "Result": "Success",
+          "Error": null,
+          "DurationSeconds": 397.4
+        },
+        {
+          "Section": "SharePoint",
+          "Result": "Success",
+          "Error": null,
+          "DurationSeconds": 221.0
+        }
+      ],
+      "Findings": "Success",
+      "Packaging": "Success"
+    },
+    {
+      "StartUtc": "2026-12-02T14:00:00.0000000Z",
+      "EndUtc": "2026-12-02T14:21:00.0000000Z",
+      "ToolVersion": "0.1.0",
+      "Operator": "admin@contoso.com",
+      "MachineName": "WS-CONTOSO-01",
+      "PSVersion": "5.1.26100.2161",
+      "PSEdition": "Desktop",
+      "Parameters": {
+        "TenantName": "contoso",
+        "AdminUpn": "admin@contoso.com",
+        "Section": [
+          "ContentExplorer"
+        ],
+        "ResumeFolder": "C:\\Discovery\\Output\\contoso_20261201-0900"
+      },
+      "Modules": [
+        {
+          "Name": "ExchangeOnlineManagement",
+          "Version": "3.7.1",
+          "Status": "Present"
+        }
+      ],
+      "Sections": [
+        {
+          "Section": "ContentExplorer",
+          "Result": "Success",
+          "Error": null,
+          "DurationSeconds": 1225.3
+        }
+      ],
+      "Findings": "Success",
+      "Packaging": null
+    }
+  ]
+}

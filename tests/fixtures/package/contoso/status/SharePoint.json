@@ -1,0 +1,39 @@
+{
+  "Section": "SharePoint",
+  "Result": "Success",
+  "StartTimeUtc": "2026-12-01T09:08:25.0000000Z",
+  "EndTimeUtc": "2026-12-01T09:12:05.0000000Z",
+  "Error": null,
+  "DataPoints": [
+    {
+      "Name": "SPOSites_Summary",
+      "Result": "Success",
+      "RowCount": 19,
+      "OutputFile": "raw\\SharePoint\\SPOSites_Summary.csv",
+      "RawOutputFile": null,
+      "Cmdlet": null,
+      "Error": null,
+      "DurationSeconds": 0.5
+    },
+    {
+      "Name": "SPOSites",
+      "Result": "Success",
+      "RowCount": 10,
+      "OutputFile": "raw\\SharePoint\\SPOSites.csv",
+      "RawOutputFile": "raw\\SharePoint\\SPOSites_Full.json",
+      "Cmdlet": null,
+      "Error": null,
+      "DurationSeconds": 0.5
+    },
+    {
+      "Name": "SPOTenant",
+      "Result": "Success",
+      "RowCount": 1,
+      "OutputFile": "raw\\SharePoint\\SPOTenant.csv",
+      "RawOutputFile": "raw\\SharePoint\\SPOTenant_Full.json",
+      "Cmdlet": null,
+      "Error": null,
+      "DurationSeconds": 0.5
+    }
+  ]
+}
