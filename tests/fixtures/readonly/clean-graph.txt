@@ -5,3 +5,5 @@ $org = Invoke-MgGraphRequest -Method GET -Uri 'https://graph.microsoft.com/v1.0/
 $skus = Invoke-MgGraphRequest -Method:GET -Uri 'https://graph.microsoft.com/v1.0/subscribedSkus'
 Disconnect-MgGraph | Out-Null
 
+$name = 'Invoke-MgGraphRequest'
+Write-Verbose -Message ('Mocking {0}' -f 'Invoke-MgGraphRequest')

@@ -1,0 +1,482 @@
+[
+  {
+    "id": "7e57c0de-0500-4000-8000-000000000001",
+    "userPrincipalName": "megan.bowen@contoso.com",
+    "displayName": "Megan Bowen",
+    "accountEnabled": true,
+    "userType": "Member",
+    "assignedLicenses": [
+      {
+        "disabledPlans": [],
+        "skuId": "7e57c0de-5c00-4000-8000-000000000001"
+      },
+      {
+        "disabledPlans": [],
+        "skuId": "7e57c0de-5c00-4000-8000-000000000002"
+      },
+      {
+        "disabledPlans": [],
+        "skuId": "7e57c0de-5c00-4000-8000-000000000003"
+      }
+    ],
+    "assignedPlans": [
+      {
+        "assignedDateTime": "2026-01-05T10:00:00Z",
+        "capabilityStatus": "Enabled",
+        "service": "Exchange",
+        "servicePlanId": "7e57c0de-9100-4000-8000-000000000001"
+      },
+      {
+        "assignedDateTime": "2026-01-05T10:00:00Z",
+        "capabilityStatus": "Enabled",
+        "service": "AzureActiveDirectory",
+        "servicePlanId": "7e57c0de-9100-4000-8000-000000000002"
+      },
+      {
+        "assignedDateTime": "2026-01-05T10:00:00Z",
+        "capabilityStatus": "Enabled",
+        "service": "RMSOnline",
+        "servicePlanId": "7e57c0de-9100-4000-8000-000000000003"
+      },
+      {
+        "assignedDateTime": "2026-01-05T10:00:00Z",
+        "capabilityStatus": "Enabled",
+        "service": "M365Copilot",
+        "servicePlanId": "7e57c0de-9100-4000-8000-000000000010"
+      },
+      {
+        "assignedDateTime": "2026-01-05T10:00:00Z",
+        "capabilityStatus": "Enabled",
+        "service": "M365Copilot",
+        "servicePlanId": "7e57c0de-9100-4000-8000-000000000011"
+      },
+      {
+        "assignedDateTime": "2026-01-05T10:00:00Z",
+        "capabilityStatus": "Enabled",
+        "service": "M365Copilot",
+        "servicePlanId": "7e57c0de-9100-4000-8000-000000000012"
+      },
+      {
+        "assignedDateTime": "2026-01-05T10:00:00Z",
+        "capabilityStatus": "Enabled",
+        "service": "RMSOnline",
+        "servicePlanId": "7e57c0de-9100-4000-8000-000000000020"
+      },
+      {
+        "assignedDateTime": "2026-01-05T10:00:00Z",
+        "capabilityStatus": "Enabled",
+        "service": "Office365",
+        "servicePlanId": "7e57c0de-9100-4000-8000-000000000021"
+      },
+      {
+        "assignedDateTime": "2026-01-05T10:00:00Z",
+        "capabilityStatus": "Enabled",
+        "service": "Office365",
+        "servicePlanId": "7e57c0de-9100-4000-8000-000000000022"
+      }
+    ],
+    "licenseAssignmentStates": [
+      {
+        "assignedByGroup": "7e57c0de-6000-4000-8000-000000000001",
+        "disabledPlans": [],
+        "error": "None",
+        "lastUpdatedDateTime": "2026-01-05T10:00:00Z",
+        "skuId": "7e57c0de-5c00-4000-8000-000000000001",
+        "state": "Active"
+      },
+      {
+        "assignedByGroup": null,
+        "disabledPlans": [],
+        "error": "None",
+        "lastUpdatedDateTime": "2026-01-05T10:00:00Z",
+        "skuId": "7e57c0de-5c00-4000-8000-000000000002",
+        "state": "Active"
+      },
+      {
+        "assignedByGroup": "7e57c0de-6000-4000-8000-000000000003",
+        "disabledPlans": [],
+        "error": "None",
+        "lastUpdatedDateTime": "2026-01-05T10:00:00Z",
+        "skuId": "7e57c0de-5c00-4000-8000-000000000003",
+        "state": "Active"
+      }
+    ]
+  },
+  {
+    "id": "7e57c0de-0500-4000-8000-000000000002",
+    "userPrincipalName": "alex.wilber@contoso.com",
+    "displayName": "Alex Wilber",
+    "accountEnabled": true,
+    "userType": "Member",
+    "assignedLicenses": [
+      {
+        "disabledPlans": [],
+        "skuId": "7e57c0de-5c00-4000-8000-000000000001"
+      },
+      {
+        "disabledPlans": [],
+        "skuId": "7e57c0de-5c00-4000-8000-000000000002"
+      }
+    ],
+    "assignedPlans": [
+      {
+        "assignedDateTime": "2026-01-05T10:00:00Z",
+        "capabilityStatus": "Enabled",
+        "service": "Exchange",
+        "servicePlanId": "7e57c0de-9100-4000-8000-000000000001"
+      },
+      {
+        "assignedDateTime": "2026-01-05T10:00:00Z",
+        "capabilityStatus": "Enabled",
+        "service": "AzureActiveDirectory",
+        "servicePlanId": "7e57c0de-9100-4000-8000-000000000002"
+      },
+      {
+        "assignedDateTime": "2026-01-05T10:00:00Z",
+        "capabilityStatus": "Enabled",
+        "service": "RMSOnline",
+        "servicePlanId": "7e57c0de-9100-4000-8000-000000000003"
+      },
+      {
+        "assignedDateTime": "2026-01-05T10:00:00Z",
+        "capabilityStatus": "Enabled",
+        "service": "M365Copilot",
+        "servicePlanId": "7e57c0de-9100-4000-8000-000000000010"
+      },
+      {
+        "assignedDateTime": "2026-01-05T10:00:00Z",
+        "capabilityStatus": "Enabled",
+        "service": "M365Copilot",
+        "servicePlanId": "7e57c0de-9100-4000-8000-000000000011"
+      },
+      {
+        "assignedDateTime": "2026-01-05T10:00:00Z",
+        "capabilityStatus": "Enabled",
+        "service": "M365Copilot",
+        "servicePlanId": "7e57c0de-9100-4000-8000-000000000012"
+      }
+    ],
+    "licenseAssignmentStates": [
+      {
+        "assignedByGroup": "7e57c0de-6000-4000-8000-000000000001",
+        "disabledPlans": [],
+        "error": "None",
+        "lastUpdatedDateTime": "2026-01-05T10:00:00Z",
+        "skuId": "7e57c0de-5c00-4000-8000-000000000001",
+        "state": "Active"
+      },
+      {
+        "assignedByGroup": "7e57c0de-6000-4000-8000-000000000002",
+        "disabledPlans": [],
+        "error": "None",
+        "lastUpdatedDateTime": "2026-01-05T10:00:00Z",
+        "skuId": "7e57c0de-5c00-4000-8000-000000000002",
+        "state": "Active"
+      }
+    ]
+  },
+  {
+    "id": "7e57c0de-0500-4000-8000-000000000003",
+    "userPrincipalName": "lee.gu@contoso.com",
+    "displayName": "Lee Gu",
+    "accountEnabled": true,
+    "userType": "Member",
+    "assignedLicenses": [
+      {
+        "disabledPlans": [],
+        "skuId": "7e57c0de-5c00-4000-8000-000000000001"
+      },
+      {
+        "disabledPlans": [],
+        "skuId": "7e57c0de-5c00-4000-8000-000000000002"
+      },
+      {
+        "disabledPlans": [],
+        "skuId": "7e57c0de-5c00-4000-8000-000000000003"
+      }
+    ],
+    "assignedPlans": [
+      {
+        "assignedDateTime": "2026-01-05T10:00:00Z",
+        "capabilityStatus": "Enabled",
+        "service": "Exchange",
+        "servicePlanId": "7e57c0de-9100-4000-8000-000000000001"
+      },
+      {
+        "assignedDateTime": "2026-01-05T10:00:00Z",
+        "capabilityStatus": "Enabled",
+        "service": "AzureActiveDirectory",
+        "servicePlanId": "7e57c0de-9100-4000-8000-000000000002"
+      },
+      {
+        "assignedDateTime": "2026-01-05T10:00:00Z",
+        "capabilityStatus": "Enabled",
+        "service": "RMSOnline",
+        "servicePlanId": "7e57c0de-9100-4000-8000-000000000003"
+      },
+      {
+        "assignedDateTime": "2026-01-05T10:00:00Z",
+        "capabilityStatus": "Enabled",
+        "service": "M365Copilot",
+        "servicePlanId": "7e57c0de-9100-4000-8000-000000000010"
+      },
+      {
+        "assignedDateTime": "2026-01-05T10:00:00Z",
+        "capabilityStatus": "Enabled",
+        "service": "M365Copilot",
+        "servicePlanId": "7e57c0de-9100-4000-8000-000000000011"
+      },
+      {
+        "assignedDateTime": "2026-01-05T10:00:00Z",
+        "capabilityStatus": "Enabled",
+        "service": "M365Copilot",
+        "servicePlanId": "7e57c0de-9100-4000-8000-000000000012"
+      },
+      {
+        "assignedDateTime": "2026-01-05T10:00:00Z",
+        "capabilityStatus": "Enabled",
+        "service": "RMSOnline",
+        "servicePlanId": "7e57c0de-9100-4000-8000-000000000020"
+      },
+      {
+        "assignedDateTime": "2026-01-05T10:00:00Z",
+        "capabilityStatus": "Enabled",
+        "service": "Office365",
+        "servicePlanId": "7e57c0de-9100-4000-8000-000000000021"
+      },
+      {
+        "assignedDateTime": "2026-01-05T10:00:00Z",
+        "capabilityStatus": "Enabled",
+        "service": "Office365",
+        "servicePlanId": "7e57c0de-9100-4000-8000-000000000022"
+      }
+    ],
+    "licenseAssignmentStates": [
+      {
+        "assignedByGroup": null,
+        "disabledPlans": [],
+        "error": "None",
+        "lastUpdatedDateTime": "2026-01-05T10:00:00Z",
+        "skuId": "7e57c0de-5c00-4000-8000-000000000001",
+        "state": "Active"
+      },
+      {
+        "assignedByGroup": null,
+        "disabledPlans": [],
+        "error": "None",
+        "lastUpdatedDateTime": "2026-01-05T10:00:00Z",
+        "skuId": "7e57c0de-5c00-4000-8000-000000000002",
+        "state": "Active"
+      },
+      {
+        "assignedByGroup": "7e57c0de-6000-4000-8000-000000000002",
+        "disabledPlans": [],
+        "error": "None",
+        "lastUpdatedDateTime": "2026-01-05T10:00:00Z",
+        "skuId": "7e57c0de-5c00-4000-8000-000000000002",
+        "state": "Active"
+      },
+      {
+        "assignedByGroup": null,
+        "disabledPlans": [],
+        "error": "None",
+        "lastUpdatedDateTime": "2026-01-05T10:00:00Z",
+        "skuId": "7e57c0de-5c00-4000-8000-000000000003",
+        "state": "Active"
+      }
+    ]
+  },
+  {
+    "id": "7e57c0de-0500-4000-8000-000000000006",
+    "userPrincipalName": "adele.vance_fabrikam.com#EXT#@contoso.onmicrosoft.com",
+    "displayName": "Adele Vance (Fabrikam)",
+    "accountEnabled": true,
+    "userType": "Guest",
+    "assignedLicenses": [
+      {
+        "disabledPlans": [],
+        "skuId": "7e57c0de-5c00-4000-8000-000000000002"
+      }
+    ],
+    "assignedPlans": [
+      {
+        "assignedDateTime": "2026-01-05T10:00:00Z",
+        "capabilityStatus": "Enabled",
+        "service": "M365Copilot",
+        "servicePlanId": "7e57c0de-9100-4000-8000-000000000010"
+      },
+      {
+        "assignedDateTime": "2026-01-05T10:00:00Z",
+        "capabilityStatus": "Enabled",
+        "service": "M365Copilot",
+        "servicePlanId": "7e57c0de-9100-4000-8000-000000000011"
+      },
+      {
+        "assignedDateTime": "2026-01-05T10:00:00Z",
+        "capabilityStatus": "Enabled",
+        "service": "M365Copilot",
+        "servicePlanId": "7e57c0de-9100-4000-8000-000000000012"
+      }
+    ],
+    "licenseAssignmentStates": [
+      {
+        "assignedByGroup": null,
+        "disabledPlans": [],
+        "error": "None",
+        "lastUpdatedDateTime": "2026-01-05T10:00:00Z",
+        "skuId": "7e57c0de-5c00-4000-8000-000000000002",
+        "state": "Active"
+      }
+    ]
+  },
+  {
+    "id": "7e57c0de-0500-4000-8000-000000000004",
+    "userPrincipalName": "nestor.wilke@contoso.com",
+    "displayName": "Nestor Wilke",
+    "accountEnabled": true,
+    "userType": "Member",
+    "assignedLicenses": [
+      {
+        "disabledPlans": [],
+        "skuId": "7e57c0de-5c00-4000-8000-000000000001"
+      },
+      {
+        "disabledPlans": [
+          "7e57c0de-9100-4000-8000-000000000020"
+        ],
+        "skuId": "7e57c0de-5c00-4000-8000-000000000003"
+      }
+    ],
+    "assignedPlans": [
+      {
+        "assignedDateTime": "2026-01-05T10:00:00Z",
+        "capabilityStatus": "Enabled",
+        "service": "Exchange",
+        "servicePlanId": "7e57c0de-9100-4000-8000-000000000001"
+      },
+      {
+        "assignedDateTime": "2026-01-05T10:00:00Z",
+        "capabilityStatus": "Enabled",
+        "service": "AzureActiveDirectory",
+        "servicePlanId": "7e57c0de-9100-4000-8000-000000000002"
+      },
+      {
+        "assignedDateTime": "2026-01-05T10:00:00Z",
+        "capabilityStatus": "Enabled",
+        "service": "RMSOnline",
+        "servicePlanId": "7e57c0de-9100-4000-8000-000000000003"
+      },
+      {
+        "assignedDateTime": "2026-01-05T10:00:00Z",
+        "capabilityStatus": "Deleted",
+        "service": "RMSOnline",
+        "servicePlanId": "7e57c0de-9100-4000-8000-000000000020"
+      },
+      {
+        "assignedDateTime": "2026-01-05T10:00:00Z",
+        "capabilityStatus": "Enabled",
+        "service": "Office365",
+        "servicePlanId": "7e57c0de-9100-4000-8000-000000000021"
+      },
+      {
+        "assignedDateTime": "2026-01-05T10:00:00Z",
+        "capabilityStatus": "Enabled",
+        "service": "Office365",
+        "servicePlanId": "7e57c0de-9100-4000-8000-000000000022"
+      }
+    ],
+    "licenseAssignmentStates": [
+      {
+        "assignedByGroup": "7e57c0de-6000-4000-8000-000000000001",
+        "disabledPlans": [],
+        "error": "None",
+        "lastUpdatedDateTime": "2026-01-05T10:00:00Z",
+        "skuId": "7e57c0de-5c00-4000-8000-000000000001",
+        "state": "Active"
+      },
+      {
+        "assignedByGroup": null,
+        "disabledPlans": [
+          "7e57c0de-9100-4000-8000-000000000020"
+        ],
+        "error": "None",
+        "lastUpdatedDateTime": "2026-01-05T10:00:00Z",
+        "skuId": "7e57c0de-5c00-4000-8000-000000000003",
+        "state": "Active"
+      }
+    ]
+  },
+  {
+    "id": "7e57c0de-0500-4000-8000-000000000005",
+    "userPrincipalName": "diego.siciliani@contoso.com",
+    "displayName": "Diego Siciliani",
+    "accountEnabled": false,
+    "userType": "Member",
+    "assignedLicenses": [
+      {
+        "disabledPlans": [],
+        "skuId": "7e57c0de-5c00-4000-8000-000000000001"
+      },
+      {
+        "disabledPlans": [],
+        "skuId": "7e57c0de-5c00-4000-8000-000000000003"
+      }
+    ],
+    "assignedPlans": [
+      {
+        "assignedDateTime": "2026-01-05T10:00:00Z",
+        "capabilityStatus": "Enabled",
+        "service": "Exchange",
+        "servicePlanId": "7e57c0de-9100-4000-8000-000000000001"
+      },
+      {
+        "assignedDateTime": "2026-01-05T10:00:00Z",
+        "capabilityStatus": "Enabled",
+        "service": "AzureActiveDirectory",
+        "servicePlanId": "7e57c0de-9100-4000-8000-000000000002"
+      },
+      {
+        "assignedDateTime": "2026-01-05T10:00:00Z",
+        "capabilityStatus": "Enabled",
+        "service": "RMSOnline",
+        "servicePlanId": "7e57c0de-9100-4000-8000-000000000003"
+      },
+      {
+        "assignedDateTime": "2026-01-05T10:00:00Z",
+        "capabilityStatus": "Enabled",
+        "service": "RMSOnline",
+        "servicePlanId": "7e57c0de-9100-4000-8000-000000000020"
+      },
+      {
+        "assignedDateTime": "2026-01-05T10:00:00Z",
+        "capabilityStatus": "Enabled",
+        "service": "Office365",
+        "servicePlanId": "7e57c0de-9100-4000-8000-000000000021"
+      },
+      {
+        "assignedDateTime": "2026-01-05T10:00:00Z",
+        "capabilityStatus": "Enabled",
+        "service": "Office365",
+        "servicePlanId": "7e57c0de-9100-4000-8000-000000000022"
+      }
+    ],
+    "licenseAssignmentStates": [
+      {
+        "assignedByGroup": "7e57c0de-6000-4000-8000-000000000001",
+        "disabledPlans": [],
+        "error": "None",
+        "lastUpdatedDateTime": "2026-01-05T10:00:00Z",
+        "skuId": "7e57c0de-5c00-4000-8000-000000000001",
+        "state": "Active"
+      },
+      {
+        "assignedByGroup": "7e57c0de-6000-4000-8000-000000000004",
+        "disabledPlans": [],
+        "error": "None",
+        "lastUpdatedDateTime": "2026-01-05T10:00:00Z",
+        "skuId": "7e57c0de-5c00-4000-8000-000000000003",
+        "state": "Active"
+      }
+    ]
+  }
+]

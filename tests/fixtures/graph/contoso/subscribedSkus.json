@@ -1,0 +1,176 @@
+{
+  "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#subscribedSkus",
+  "value": [
+    {
+      "accountName": "contoso",
+      "accountId": "7e57c0de-0000-4000-8000-000000000001",
+      "appliesTo": "User",
+      "capabilityStatus": "Enabled",
+      "consumedUnits": 42,
+      "id": "7e57c0de-0000-4000-8000-000000000001_7e57c0de-5c00-4000-8000-000000000001",
+      "skuId": "7e57c0de-5c00-4000-8000-000000000001",
+      "skuPartNumber": "SPE_E3",
+      "subscriptionIds": [
+        "7e57c0de-50b0-4000-8000-000000000001"
+      ],
+      "prepaidUnits": {
+        "enabled": 50,
+        "suspended": 0,
+        "warning": 0,
+        "lockedOut": 0
+      },
+      "servicePlans": [
+        {
+          "servicePlanId": "7e57c0de-9100-4000-8000-000000000001",
+          "servicePlanName": "EXCHANGE_S_ENTERPRISE",
+          "provisioningStatus": "Success",
+          "appliesTo": "User"
+        },
+        {
+          "servicePlanId": "7e57c0de-9100-4000-8000-000000000002",
+          "servicePlanName": "AAD_PREMIUM",
+          "provisioningStatus": "Success",
+          "appliesTo": "User"
+        },
+        {
+          "servicePlanId": "7e57c0de-9100-4000-8000-000000000003",
+          "servicePlanName": "MIP_S_CLP1",
+          "provisioningStatus": "Success",
+          "appliesTo": "User"
+        }
+      ]
+    },
+    {
+      "accountName": "contoso",
+      "accountId": "7e57c0de-0000-4000-8000-000000000001",
+      "appliesTo": "User",
+      "capabilityStatus": "Enabled",
+      "consumedUnits": 4,
+      "id": "7e57c0de-0000-4000-8000-000000000001_7e57c0de-5c00-4000-8000-000000000002",
+      "skuId": "7e57c0de-5c00-4000-8000-000000000002",
+      "skuPartNumber": "Microsoft_365_Copilot",
+      "subscriptionIds": [
+        "7e57c0de-50b0-4000-8000-000000000002"
+      ],
+      "prepaidUnits": {
+        "enabled": 10,
+        "suspended": 0,
+        "warning": 0,
+        "lockedOut": 0
+      },
+      "servicePlans": [
+        {
+          "servicePlanId": "7e57c0de-9100-4000-8000-000000000010",
+          "servicePlanName": "M365_COPILOT_APPS",
+          "provisioningStatus": "Success",
+          "appliesTo": "User"
+        },
+        {
+          "servicePlanId": "7e57c0de-9100-4000-8000-000000000011",
+          "servicePlanName": "M365_COPILOT_TEAMS",
+          "provisioningStatus": "Success",
+          "appliesTo": "User"
+        },
+        {
+          "servicePlanId": "7e57c0de-9100-4000-8000-000000000012",
+          "servicePlanName": "GRAPH_CONNECTORS_COPILOT",
+          "provisioningStatus": "Success",
+          "appliesTo": "User"
+        }
+      ]
+    },
+    {
+      "accountName": "contoso",
+      "accountId": "7e57c0de-0000-4000-8000-000000000001",
+      "appliesTo": "User",
+      "capabilityStatus": "Enabled",
+      "consumedUnits": 3,
+      "id": "7e57c0de-0000-4000-8000-000000000001_7e57c0de-5c00-4000-8000-000000000003",
+      "skuId": "7e57c0de-5c00-4000-8000-000000000003",
+      "skuPartNumber": "INFORMATION_PROTECTION_COMPLIANCE",
+      "subscriptionIds": [
+        "7e57c0de-50b0-4000-8000-000000000003"
+      ],
+      "prepaidUnits": {
+        "enabled": 10,
+        "suspended": 0,
+        "warning": 0,
+        "lockedOut": 0
+      },
+      "servicePlans": [
+        {
+          "servicePlanId": "7e57c0de-9100-4000-8000-000000000020",
+          "servicePlanName": "MIP_S_CLP2",
+          "provisioningStatus": "Success",
+          "appliesTo": "User"
+        },
+        {
+          "servicePlanId": "7e57c0de-9100-4000-8000-000000000021",
+          "servicePlanName": "INFO_GOVERNANCE",
+          "provisioningStatus": "Success",
+          "appliesTo": "User"
+        },
+        {
+          "servicePlanId": "7e57c0de-9100-4000-8000-000000000022",
+          "servicePlanName": "RECORDS_MANAGEMENT",
+          "provisioningStatus": "Success",
+          "appliesTo": "User"
+        }
+      ]
+    },
+    {
+      "accountName": "contoso",
+      "accountId": "7e57c0de-0000-4000-8000-000000000001",
+      "appliesTo": "User",
+      "capabilityStatus": "Suspended",
+      "consumedUnits": 0,
+      "id": "7e57c0de-0000-4000-8000-000000000001_7e57c0de-5c00-4000-8000-000000000004",
+      "skuId": "7e57c0de-5c00-4000-8000-000000000004",
+      "skuPartNumber": "POWER_BI_STANDARD",
+      "subscriptionIds": [
+        "7e57c0de-50b0-4000-8000-000000000004"
+      ],
+      "prepaidUnits": {
+        "enabled": 0,
+        "suspended": 100,
+        "warning": 0,
+        "lockedOut": 0
+      },
+      "servicePlans": [
+        {
+          "servicePlanId": "7e57c0de-9100-4000-8000-000000000030",
+          "servicePlanName": "BI_AZURE_P0",
+          "provisioningStatus": "Disabled",
+          "appliesTo": "User"
+        }
+      ]
+    },
+    {
+      "accountName": "contoso",
+      "accountId": "7e57c0de-0000-4000-8000-000000000001",
+      "appliesTo": "User",
+      "capabilityStatus": "Warning",
+      "consumedUnits": 2,
+      "id": "7e57c0de-0000-4000-8000-000000000001_7e57c0de-5c00-4000-8000-000000000005",
+      "skuId": "7e57c0de-5c00-4000-8000-000000000005",
+      "skuPartNumber": "VISIOCLIENT",
+      "subscriptionIds": [
+        "7e57c0de-50b0-4000-8000-000000000005"
+      ],
+      "prepaidUnits": {
+        "enabled": 0,
+        "suspended": 0,
+        "warning": 5,
+        "lockedOut": 0
+      },
+      "servicePlans": [
+        {
+          "servicePlanId": "7e57c0de-9100-4000-8000-000000000040",
+          "servicePlanName": "VISIO_CLIENT_SUBSCRIPTION",
+          "provisioningStatus": "PendingActivation",
+          "appliesTo": "User"
+        }
+      ]
+    }
+  ]
+}

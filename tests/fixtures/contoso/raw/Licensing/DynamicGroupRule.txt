@@ -1,0 +1,11 @@
+Dynamic membership rule: users with the Purview Suite service plan (MIP_S_CLP2) enabled
+
+Paste this into the Entra admin center: Groups, New group, Membership type Dynamic User, Add dynamic query, Edit:
+
+user.assignedPlans -any (assignedPlan.servicePlanId -eq "7e57c0de-9100-4000-8000-000000000020" -and assignedPlan.capabilityStatus -eq "Enabled")
+
+MIP_S_CLP2 service plan ID in this tenant: 7e57c0de-9100-4000-8000-000000000020
+SKUs that include it: INFORMATION_PROTECTION_COMPLIANCE
+
+Requirement: dynamic membership groups need an Entra ID P1 (or P2) license for each member of the group.
+Entra ID P1 or P2 found in this tenant: AAD_PREMIUM in SPE_E3.

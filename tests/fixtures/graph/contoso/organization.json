@@ -1,0 +1,33 @@
+{
+  "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#organization",
+  "value": [
+    {
+      "id": "7e57c0de-0000-4000-8000-000000000001",
+      "displayName": "Contoso Ltd",
+      "tenantType": "AAD",
+      "verifiedDomains": [
+        {
+          "capabilities": "Email, OfficeCommunicationsOnline",
+          "isDefault": false,
+          "isInitial": true,
+          "name": "contoso.onmicrosoft.com",
+          "type": "Managed"
+        },
+        {
+          "capabilities": "Email, OfficeCommunicationsOnline",
+          "isDefault": true,
+          "isInitial": false,
+          "name": "contoso.com",
+          "type": "Managed"
+        },
+        {
+          "capabilities": "Email",
+          "isDefault": false,
+          "isInitial": false,
+          "name": "contoso.mail.onmicrosoft.com",
+          "type": "Managed"
+        }
+      ]
+    }
+  ]
+}

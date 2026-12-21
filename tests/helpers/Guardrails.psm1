@@ -455,10 +455,16 @@ function Get-ReadOnlyViolation {
         }
         $value = [string]$stringAst.Value
         $line = $stringAst.Extent.StartLineNumber
-        $match = [regex]::Match($value, $Allowlist.TenantWriteRegex)
-        if ($match.Success) {
+        foreach ($match in [regex]::Matches($value, $Allowlist.TenantWriteRegex)) {
+            if ($Allowlist.Constrained.ContainsKey($match.Value.ToLowerInvariant())) {
+                # A constrained command (for example Invoke-MgGraphRequest) is allowed by name. Every call
+                # to it is checked against its constraint, and a computed command name is refused, so
+                # naming it in a string (a mock, a log record) cannot reach a write.
+                continue
+            }
             Get-ViolationRecord -File $relative -Line $line -Rule 'TenantWriteString' -Target $match.Value `
                 -Message ("String literal contains the write cmdlet name '{0}'. Write cmdlets may not appear in code, even as text. Put advice text in rules\findings.json or docs." -f $match.Value)
+            break
         }
         if ($Allowlist.WriteScopeRegex) {
             $scopeMatch = [regex]::Match($value, $Allowlist.WriteScopeRegex)

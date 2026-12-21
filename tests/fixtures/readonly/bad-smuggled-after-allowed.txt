@@ -1,0 +1,3 @@
+# path: collectors/Example.ps1
+# expect: TenantWriteString
+$note = 'Invoke-MgGraphRequest then Set-MgUser'

@@ -1,0 +1,4 @@
+"GroupId","DisplayName","Mail","SecurityEnabled","GroupTypes","MembershipRule","Error"
+"7e57c0de-6000-4000-8000-000000000002","Licensing - Copilot","","True","","",
+"7e57c0de-6000-4000-8000-000000000003","Licensing - Purview Suite","","True","DynamicMembership","user.department -eq ""Finance""",
+"7e57c0de-6000-4000-8000-000000000004",,,,,,"Resource 7e57c0de-6000-4000-8000-000000000004 does not exist or one of its queried reference-property objects are not present."

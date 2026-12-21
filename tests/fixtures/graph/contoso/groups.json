@@ -1,0 +1,30 @@
+{
+  "value": [
+    {
+      "id": "7e57c0de-6000-4000-8000-000000000001",
+      "displayName": "Licensing - E3",
+      "mail": null,
+      "securityEnabled": true,
+      "groupTypes": [],
+      "membershipRule": null
+    },
+    {
+      "id": "7e57c0de-6000-4000-8000-000000000002",
+      "displayName": "Licensing - Copilot",
+      "mail": null,
+      "securityEnabled": true,
+      "groupTypes": [],
+      "membershipRule": null
+    },
+    {
+      "id": "7e57c0de-6000-4000-8000-000000000003",
+      "displayName": "Licensing - Purview Suite",
+      "mail": null,
+      "securityEnabled": true,
+      "groupTypes": [
+        "DynamicMembership"
+      ],
+      "membershipRule": "user.department -eq \"Finance\""
+    }
+  ]
+}

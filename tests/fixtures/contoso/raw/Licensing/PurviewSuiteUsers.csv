@@ -1,0 +1,4 @@
+"UserPrincipalName","DisplayName","UserId","AccountEnabled","UserType","MatchedSkus","MatchedPlans","AssignmentSource","AssignedDirect","AssignedByGroups","AssignmentStates"
+"diego.siciliani@contoso.com","Diego Siciliani","7e57c0de-0500-4000-8000-000000000005","False","Member","INFORMATION_PROTECTION_COMPLIANCE","MIP_S_CLP2","Group: 7e57c0de-6000-4000-8000-000000000004","False","7e57c0de-6000-4000-8000-000000000004","Active"
+"lee.gu@contoso.com","Lee Gu","7e57c0de-0500-4000-8000-000000000003","True","Member","INFORMATION_PROTECTION_COMPLIANCE","MIP_S_CLP2","Direct","True","","Active"
+"megan.bowen@contoso.com","Megan Bowen","7e57c0de-0500-4000-8000-000000000001","True","Member","INFORMATION_PROTECTION_COMPLIANCE","MIP_S_CLP2","Group: Licensing - Purview Suite","False","Licensing - Purview Suite","Active"

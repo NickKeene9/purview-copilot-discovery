@@ -403,7 +403,10 @@ function Save-Csv {
         $selected = $names.ToArray()
     }
 
-    $rows | Select-Object -Property $selected | Export-Csv -LiteralPath $fullPath -NoTypeInformation -Encoding UTF8
+    # -NoTypeInformation is required on 5.1 and obsolete (a warning) on 7, where it is the default.
+    $csvParameters = @{ LiteralPath = $fullPath; Encoding = 'UTF8' }
+    if ($PSVersionTable.PSVersion.Major -lt 6) { $csvParameters['NoTypeInformation'] = $true }
+    $rows | Select-Object -Property $selected | Export-Csv @csvParameters
     return $rows.Count
 }
 
