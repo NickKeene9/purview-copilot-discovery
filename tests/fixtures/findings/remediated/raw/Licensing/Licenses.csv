@@ -1,0 +1,3 @@
+"SkuPartNumber","SkuId","CapabilityStatus","ConsumedUnits","PrepaidEnabled","PrepaidSuspended","PrepaidWarning","PrepaidLockedOut","AppliesTo","ServicePlanCount","IsCopilotSku","HasCopilotPlan","HasPurviewSuitePlan","HasEntraP1Plan","HasEntraP2Plan"
+"INFORMATION_PROTECTION_COMPLIANCE","7e57c0de-5c00-4000-8000-000000000003","Enabled","2","2","","","","","","False","","True","",""
+"SPE_E3","7e57c0de-5c00-4000-8000-000000000001","Enabled","20","25","","","","","","","","False","True",""

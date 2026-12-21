@@ -1,0 +1,2 @@
+"SkuPartNumber","SkuId","CapabilityStatus","ConsumedUnits","PrepaidEnabled","PrepaidSuspended","PrepaidWarning","PrepaidLockedOut","AppliesTo","ServicePlanCount","IsCopilotSku","HasCopilotPlan","HasPurviewSuitePlan","HasEntraP1Plan","HasEntraP2Plan"
+"O365_BUSINESS_PREMIUM","7e57c0de-5c00-4000-8000-000000000301","Enabled","18","20","","","","","","False","","False","False",""

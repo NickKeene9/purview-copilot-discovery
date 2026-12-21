@@ -1,0 +1,5 @@
+"Policy","Key","Value","ResolvedLabel","Present","IsHighlighted"
+"Global sensitivity label policy","mandatory","true","","True","True"
+"Global sensitivity label policy","defaultlabelid","7e57c0de-1abe-4000-8000-000000000202","General (7e57c0de-1abe-4000-8000-000000000202)","True","True"
+"Global sensitivity label policy","requiredowngradejustification","true","","True","True"
+"Global sensitivity label policy","outlookdefaultlabel","None","None","True","True"

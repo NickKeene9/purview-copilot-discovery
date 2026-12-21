@@ -1,0 +1,2 @@
+"Name","Guid","Mode","Enabled","Priority","LabelCount","Labels","ExchangeLocation","ExchangeLocationException","ModernGroupLocation","ModernGroupLocationException"
+"Global sensitivity label policy","7e57c0de-9017-4000-8000-000000000201","Enforce","True","0","4","Public (7e57c0de-1abe-4000-8000-000000000201); General (7e57c0de-1abe-4000-8000-000000000202); Confidential (7e57c0de-1abe-4000-8000-000000000203); Highly Confidential (7e57c0de-1abe-4000-8000-000000000204)","All","","",""

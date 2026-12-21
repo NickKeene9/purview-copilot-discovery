@@ -1,0 +1,5 @@
+"Name","Guid","Mode","Enabled","Workload","Priority","AppliesToCopilot","CreatedBy","WhenCreated","LastModifiedBy","Locations","EndpointDlpLocation","ExchangeLocation","OneDriveLocation","OneDriveLocationException","SharePointLocation","SharePointLocationException","TeamsLocation","TeamsLocationException"
+"Sensitive Data","7e57c0de-d100-4000-8000-000000000201","Enable","True","Exchange, SharePoint, OneDriveForBusiness","0","False","Megan Bowen","2026-09-01T10:00:00Z","Megan Bowen","","","All","All","","All","","",""
+"Labeled Content","7e57c0de-d100-4000-8000-000000000202","Enable","True","Exchange, SharePoint, OneDriveForBusiness","1","False","Megan Bowen","2026-09-01T10:00:00Z","Megan Bowen","","","All","All","","All","","",""
+"Copilot","7e57c0de-d100-4000-8000-000000000203","Enable","True","Applications","2","True","Megan Bowen","2026-09-02T10:00:00Z","Megan Bowen","","","","","","","","",""
+"Teams","7e57c0de-d100-4000-8000-000000000204","Enable","True","Teams","3","False","Megan Bowen","2026-09-02T10:00:00Z","Megan Bowen","","","","","","","","Licensing - Purview Suite",""

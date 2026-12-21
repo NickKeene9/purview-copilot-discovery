@@ -1,0 +1,489 @@
+{
+  "_comment": [
+    "Findings rules. Rules are data: lib/Findings.psm1 reads this file and never runs any text in it.",
+    "A rule has either 'check' (a simple expression, evaluated by a fixed evaluator) or 'function' (a named check in lib/Checks.ps1).",
+    "check grammar: <Column> <op> <value>, joined with -and / -or (-and binds tighter, no parentheses). ops: -eq -ne -gt -ge -lt -le -like -notlike -contains -notcontains. values: $true $false $null, a number, or a quoted string.",
+    "match: 'any' (default) fires when at least one row matches; 'none' fires when no row matches. With 'none' and no check, the rule fires when the file has no rows.",
+    "evidence: columns to show for each matching row. Default: the columns the check uses.",
+    "optionalColumns: columns that may be absent from the file (for example a location column that appears only when some policy uses it). Any other column a check reads must exist, or the rule reports an error instead of silently not firing.",
+    "source: one '<Section>/<File>.csv' (or a list, for function rules). The engine reads nothing outside the run folder's raw folder.",
+    "Recommendation text may name a change cmdlet as advice for the operator. The engine never runs it.",
+    "See docs/AddingRules.md for the schema and for how to add a fixture and a test."
+  ],
+  "rules": [
+    {
+      "id": "LIC-001",
+      "title": "No Entra ID P1 or P2: a dynamic group of Purview licensed users is not possible",
+      "severity": "Medium",
+      "source": "Licensing/EntraP1.csv",
+      "check": "Present -eq $true",
+      "match": "none",
+      "evidence": [
+        "Plan",
+        "Present",
+        "EnabledSeats"
+      ],
+      "impact": "Copilot DLP, Teams DLP, and auto-labeling must be scoped to licensed users. Without Entra ID P1 for each member, that scope cannot be a dynamic group that follows license assignment, so it drifts as licenses change.",
+      "recommendation": "Use a static group of licensed users and add a review step to the license assignment process, or license Entra ID P1 for the members and use the rule in raw/Licensing/DynamicGroupRule.txt.",
+      "phase": "Discovery step 5"
+    },
+    {
+      "id": "LIC-002",
+      "title": "Copilot is assigned directly to users instead of by group",
+      "severity": "Medium",
+      "source": "Licensing/CopilotUsers.csv",
+      "check": "AssignedDirect -eq $true",
+      "evidence": [
+        "UserPrincipalName",
+        "AssignmentSource"
+      ],
+      "impact": "Direct assignments are not visible in group membership, so policy scopes built from the licensing group miss these users, and removing a user from the group does not remove the license.",
+      "recommendation": "Add these users to the Copilot licensing group, confirm the group assignment shows as Active, then remove the direct assignment.",
+      "phase": "Policies step 3"
+    },
+    {
+      "id": "LIC-003",
+      "title": "Copilot users without Purview Suite are outside Copilot DLP and auto-labeling scope",
+      "severity": "High",
+      "source": "Licensing/CopilotUsers.csv",
+      "check": "HasPurviewSuite -eq $false",
+      "evidence": [
+        "UserPrincipalName",
+        "AccountEnabled",
+        "UserType",
+        "AssignmentSource"
+      ],
+      "impact": "Copilot DLP, Teams DLP, and auto-labeling apply only to users licensed for them. These users can use Copilot over content that those policies do not protect for them.",
+      "recommendation": "License Purview Suite (MIP_S_CLP2) for every Copilot user before relying on Copilot DLP, or remove Copilot from users who cannot be licensed. Review guest accounts holding Copilot.",
+      "phase": "Policies steps 3 and 4"
+    },
+    {
+      "id": "LIC-004",
+      "title": "Purview Suite seats purchased and assigned do not match",
+      "severity": "Info",
+      "source": "Licensing/Licenses.csv",
+      "function": "Test-PurviewSuiteSeatMismatch",
+      "impact": "Unassigned seats are paid for and unused. More assigned than purchased means a license is in a grace or warning state.",
+      "recommendation": "Assign the remaining seats to Copilot users first (see LIC-003), or reduce the subscription at renewal.",
+      "phase": "Discovery step 5"
+    },
+    {
+      "id": "AUD-001",
+      "title": "Unified audit log ingestion is disabled",
+      "severity": "High",
+      "source": "Purview/AuditConfig.csv",
+      "check": "UnifiedAuditLogIngestionEnabled -eq $false",
+      "evidence": [
+        "UnifiedAuditLogIngestionEnabled",
+        "Source"
+      ],
+      "impact": "No audit trail for label, DLP, sharing, sign-in, or Copilot activity. Activity explorer is empty, DLP alerts lack activity detail, and an investigation after a second incident has no record to work from.",
+      "recommendation": "Turn on audit log ingestion in the Purview portal (Audit) before any other change, so every later change is recorded: Set-AdminAuditLogConfig -UnifiedAuditLogIngestionEnabled $true",
+      "phase": "Discovery step 1 (Activity explorer needs the audit log)"
+    },
+    {
+      "id": "LBL-001",
+      "title": "More than 4 labels are published, or sub-labels are published",
+      "severity": "Info",
+      "source": [
+        "Purview/LabelPolicies.csv",
+        "Purview/Labels.csv"
+      ],
+      "function": "Test-PublishedLabelCount",
+      "parameters": {
+        "maxPublishedLabels": 4
+      },
+      "impact": "A long or nested label menu leads to wrong or skipped labeling, and every DLP and auto-labeling rule has more labels to account for.",
+      "recommendation": "Simplify to Public, General, Confidential, and Highly Confidential. Unpublish unused sub-labels first, then delete empty ones so the parents become standalone.",
+      "phase": "Taxonomy steps 2 and 3"
+    },
+    {
+      "id": "LBL-002",
+      "title": "Encrypted labels use user-defined permissions",
+      "severity": "Medium",
+      "source": "Purview/Labels.csv",
+      "check": "EncryptionType -eq 'UserDefined' -and Disabled -eq $false",
+      "evidence": [
+        "Reference",
+        "EncryptionType"
+      ],
+      "impact": "Auto-labeling and DLP cannot apply a label with user-defined permissions, and the protection depends on each user choosing the right recipients.",
+      "recommendation": "Change the label to assign permissions now (to a mail-enabled security group), or retire it once it holds no items.",
+      "phase": "Taxonomy step 4"
+    },
+    {
+      "id": "LBL-003",
+      "title": "Label encryption has a legacy IPC_USER_ID_OWNER entry",
+      "severity": "Low",
+      "source": "Purview/Labels.csv",
+      "check": "HasLegacyOwnerEntry -eq $true",
+      "evidence": [
+        "Reference",
+        "RightsIdentities"
+      ],
+      "impact": "The legacy owner entry greys out the add users or groups options in the portal, so the label's permissions cannot be corrected there.",
+      "recommendation": "If the label holds 0 items, recreate it with permissions assigned to a mail-enabled security group, publish it, and set its priority above Confidential. Otherwise plan a migration.",
+      "phase": "Taxonomy step 4"
+    },
+    {
+      "id": "LBL-004",
+      "title": "A default label is a sub-label",
+      "severity": "Info",
+      "source": [
+        "Purview/LabelPolicySettings.csv",
+        "Purview/Labels.csv"
+      ],
+      "function": "Test-DefaultSubLabel",
+      "parameters": {
+        "keys": [
+          "defaultlabelid",
+          "outlookdefaultlabel",
+          "teamworkdefaultlabelid",
+          "siteandgroupdefaultlabelid"
+        ]
+      },
+      "impact": "Sub-labels cannot be moved out of a parent, so the default needs care during simplification. Renaming a label keeps its ID, so items and policy defaults follow a rename.",
+      "recommendation": "Rename the default label (display name only) to General instead of creating a new one, so existing items and defaults keep working.",
+      "phase": "Taxonomy step 5"
+    },
+    {
+      "id": "LBL-005",
+      "title": "Label downgrade justification is not required",
+      "severity": "Low",
+      "source": "Purview/LabelPolicySettings.csv",
+      "check": "Key -eq 'requiredowngradejustification' -and Value -ne 'true'",
+      "evidence": [
+        "Policy",
+        "Value",
+        "Present"
+      ],
+      "impact": "Users can lower or remove a label without a reason, and there is no justification text in the audit log to review.",
+      "recommendation": "Turn on 'Users must provide a justification to remove a label or lower its classification' in each label policy.",
+      "phase": "Taxonomy step 2"
+    },
+    {
+      "id": "LBL-006",
+      "title": "No auto-labeling policies",
+      "severity": "Info",
+      "source": "Purview/AutoLabelPolicies.csv",
+      "match": "none",
+      "impact": "Sensitive content is labeled only when a user labels it, so DLP rules based on labels and Copilot label restrictions miss unlabeled content.",
+      "recommendation": "Create an auto-labeling policy in simulation for the common sensitive data types, scoped to licensed users, then review and enforce.",
+      "phase": "Policies step 5"
+    },
+    {
+      "id": "LBL-007",
+      "title": "Highly Confidential tier is encrypted to individuals instead of a mail-enabled security group",
+      "severity": "Medium",
+      "source": [
+        "Purview/Labels.csv",
+        "Purview/MailEnabledSecurityGroups.csv"
+      ],
+      "function": "Test-HighlyConfidentialIndividualAccess",
+      "parameters": {
+        "tierPatterns": [
+          "Highly Confidential*",
+          "Highly Restricted*",
+          "Secret*"
+        ]
+      },
+      "impact": "Access depends on a list of named people in the label, which goes out of date as people join and leave, and admin accounts added for recovery keep standing access to the most sensitive content.",
+      "recommendation": "Assign permissions to a mail-enabled security group (closed membership, hidden from the address list, client owner) as Co-Author or Editor, remove individual entries, and use the Rights Management super user feature for recovery.",
+      "phase": "Taxonomy steps 1 and 4"
+    },
+    {
+      "id": "DLP-001",
+      "title": "No enabled DLP policies",
+      "severity": "High",
+      "source": "Purview/DlpPolicies.csv",
+      "check": "Enabled -eq $true",
+      "match": "none",
+      "evidence": [
+        "Name",
+        "Enabled",
+        "Mode"
+      ],
+      "impact": "Nothing detects or stops sensitive data being shared outside the organization by email, SharePoint, OneDrive, Teams, or Copilot.",
+      "recommendation": "Create the Sensitive Data and Labeled Content DLP policies in simulation, review the matches, then enforce.",
+      "phase": "Policies steps 1 and 2"
+    },
+    {
+      "id": "DLP-002",
+      "title": "DLP policies are in test mode",
+      "severity": "Medium",
+      "source": "Purview/DlpPolicies.csv",
+      "check": "Mode -like 'Test*' -and Enabled -eq $true",
+      "evidence": [
+        "Name",
+        "Mode",
+        "LastModifiedBy"
+      ],
+      "impact": "A policy in test mode reports matches but blocks nothing. Unless someone reviews the matches and enforces it, the protection never starts. Whether each policy has a review owner is a manual check.",
+      "recommendation": "Name a review owner and a date for each policy, review the simulation results, tune, turn on policy tips, then enforce.",
+      "phase": "Validation and enforcement"
+    },
+    {
+      "id": "DLP-003",
+      "title": "No DLP rule blocks anything",
+      "severity": "High",
+      "source": "Purview/DlpRules.csv",
+      "check": "Disabled -eq $false -and BlockAccess -eq $true -or Disabled -eq $false -and RestrictAccess -ne ''",
+      "match": "none",
+      "evidence": [
+        "ParentPolicyName",
+        "Name",
+        "BlockAccess",
+        "RestrictAccess"
+      ],
+      "impact": "Every rule only notifies or reports, so sensitive data can still leave the organization.",
+      "recommendation": "Add blocking actions to the high-volume financial, credential, and Highly Confidential rules, with justification overrides where the business needs them.",
+      "phase": "Policies steps 1 and 2"
+    },
+    {
+      "id": "DLP-004",
+      "title": "DLP incident reports include the matched content",
+      "severity": "High",
+      "source": "Purview/DlpRules.csv",
+      "function": "Test-DlpIncidentReportContent",
+      "parameters": {
+        "contentValues": [
+          "All",
+          "Detections",
+          "MatchedItem",
+          "OriginalContent"
+        ]
+      },
+      "impact": "Each incident report emails a copy of the sensitive data it detected to the report recipients, which creates a new copy of the data in their mailboxes.",
+      "recommendation": "Set incident reports to exclude the matched content and the item (keep title, severity, service, and rules matched).",
+      "phase": "Policies (blocking rule settings)"
+    },
+    {
+      "id": "DLP-005",
+      "title": "Teams is not covered by any enabled DLP policy",
+      "severity": "Medium",
+      "source": "Purview/DlpPolicies.csv",
+      "check": "Enabled -eq $true -and TeamsLocation -ne ''",
+      "match": "none",
+      "evidence": [
+        "Name",
+        "Enabled",
+        "TeamsLocation"
+      ],
+      "impact": "Sensitive data posted in Teams chats and channels is not detected or blocked.",
+      "recommendation": "Create a Teams DLP policy (Teams chat and channel only, scoped to licensed users) in simulation, review, then enforce.",
+      "phase": "Policies step 4",
+      "optionalColumns": [
+        "TeamsLocation"
+      ]
+    },
+    {
+      "id": "DLP-006",
+      "title": "No DLP policy covers the Copilot location",
+      "severity": "Medium",
+      "source": "Purview/DlpPolicies.csv",
+      "check": "Enabled -eq $true -and AppliesToCopilot -eq $true",
+      "match": "none",
+      "evidence": [
+        "Name",
+        "Enabled",
+        "AppliesToCopilot"
+      ],
+      "impact": "Copilot can summarize Highly Confidential content and process prompts that contain sensitive data, with no restriction.",
+      "recommendation": "Create a Copilot DLP policy (Copilot location only, scoped to licensed users) that restricts Highly Confidential knowledge sources and sensitive data in prompts.",
+      "phase": "Policies step 3"
+    },
+    {
+      "id": "DLP-007",
+      "title": "DLP rules reference sensitivity labels",
+      "severity": "Info",
+      "source": "Purview/DlpRules_LabelCheck.csv",
+      "check": "ReferencesLabels -eq $true",
+      "evidence": [
+        "ParentPolicyName",
+        "Rule",
+        "ReferencedLabels"
+      ],
+      "impact": "Deleting or replacing these labels during simplification breaks or weakens these rules unless they are edited at the same time.",
+      "recommendation": "Before deleting or unpublishing a label, update every rule listed here to use the label that replaces it.",
+      "phase": "Taxonomy steps 3 to 5"
+    },
+    {
+      "id": "SPO-001",
+      "title": "Sensitivity labels are not integrated with SharePoint",
+      "severity": "High",
+      "source": "SharePoint/SPOTenant.csv",
+      "check": "EnableAIPIntegration -eq $false",
+      "evidence": [
+        "EnableAIPIntegration"
+      ],
+      "impact": "Labels do not appear in Office on the web, and SharePoint, search, DLP, eDiscovery and Copilot cannot read inside encrypted files.",
+      "recommendation": "Enable after the label menu is clean: Set-SPOTenant -EnableAIPIntegration $true",
+      "phase": "Taxonomy step 7"
+    },
+    {
+      "id": "SPO-002",
+      "title": "Tenant sharing allows Anyone links",
+      "severity": "High",
+      "source": "SharePoint/SPOTenant.csv",
+      "check": "SharingCapability -eq 'ExternalUserAndGuestSharing'",
+      "evidence": [
+        "SharingCapability",
+        "OneDriveSharingCapability"
+      ],
+      "impact": "Files and folders can be shared with links that need no sign-in, so anyone who gets the link can open the content and there is no record of who did.",
+      "recommendation": "Lower tenant sharing to New and existing guests, or keep Anyone links only for named sites with short expiry: Set-SPOTenant -SharingCapability ExternalUserSharingOnly",
+      "phase": "SharePoint oversharing cleanup: tenant sharing settings"
+    },
+    {
+      "id": "SPO-003",
+      "title": "Default sharing link is Anyone or organization-wide, or defaults to Edit",
+      "severity": "High",
+      "source": "SharePoint/SPOTenant.csv",
+      "check": "DefaultSharingLinkType -eq 'AnonymousAccess' -or DefaultSharingLinkType -eq 'Internal' -or DefaultLinkPermission -eq 'Edit'",
+      "evidence": [
+        "DefaultSharingLinkType",
+        "DefaultLinkPermission"
+      ],
+      "impact": "The default link shares more widely than the user intends, and organization-wide links make content discoverable by Copilot for everyone who opens them.",
+      "recommendation": "Set the default link to Specific people with View permission: Set-SPOTenant -DefaultSharingLinkType Direct -DefaultLinkPermission View",
+      "phase": "SharePoint oversharing cleanup: tenant sharing settings"
+    },
+    {
+      "id": "SPO-004",
+      "title": "Anyone links never expire or expire after more than 30 days",
+      "severity": "Medium",
+      "source": "SharePoint/SPOTenant.csv",
+      "check": "SharingCapability -eq 'ExternalUserAndGuestSharing' -and RequireAnonymousLinksExpireInDays -le 0 -or SharingCapability -eq 'ExternalUserAndGuestSharing' -and RequireAnonymousLinksExpireInDays -gt 30",
+      "evidence": [
+        "SharingCapability",
+        "RequireAnonymousLinksExpireInDays"
+      ],
+      "impact": "Anonymous links keep working long after the need has passed, including links forwarded to people they were never meant for.",
+      "recommendation": "Require Anyone links to expire in 30 days or fewer: Set-SPOTenant -RequireAnonymousLinksExpireInDays 30",
+      "phase": "SharePoint oversharing cleanup: tenant sharing settings"
+    },
+    {
+      "id": "SPO-005",
+      "title": "Guest access never expires",
+      "severity": "Medium",
+      "source": "SharePoint/SPOTenant.csv",
+      "check": "SharingCapability -ne 'Disabled' -and ExternalUserExpirationRequired -eq $false",
+      "evidence": [
+        "SharingCapability",
+        "ExternalUserExpirationRequired",
+        "ExternalUserExpireInDays"
+      ],
+      "impact": "Guests keep access to shared sites and files indefinitely, including former partners and accounts that may be compromised.",
+      "recommendation": "Require guest access to expire: Set-SPOTenant -ExternalUserExpirationRequired $true -ExternalUserExpireInDays 60",
+      "phase": "SharePoint oversharing cleanup: tenant sharing settings"
+    },
+    {
+      "id": "SPO-006",
+      "title": "Guests can reshare content they do not own",
+      "severity": "Medium",
+      "source": "SharePoint/SPOTenant.csv",
+      "check": "SharingCapability -ne 'Disabled' -and PreventExternalUsersFromResharing -eq $false",
+      "evidence": [
+        "SharingCapability",
+        "PreventExternalUsersFromResharing"
+      ],
+      "impact": "A guest can share content on to other outside people, so access spreads beyond the people the owner chose.",
+      "recommendation": "Prevent guests from resharing: Set-SPOTenant -PreventExternalUsersFromResharing $true",
+      "phase": "SharePoint oversharing cleanup: tenant sharing settings"
+    },
+    {
+      "id": "SPO-007",
+      "title": "'Everyone except external users' is shown in the people picker",
+      "severity": "High",
+      "source": "SharePoint/SPOTenant.csv",
+      "check": "ShowEveryoneExceptExternalUsersClaim -eq $true",
+      "evidence": [
+        "ShowEveryoneExceptExternalUsersClaim",
+        "ShowEveryoneClaim",
+        "ShowAllUsersClaim"
+      ],
+      "impact": "Users can grant every employee access with one click. This is the most common cause of oversharing, and Copilot surfaces anything shared this way to every user.",
+      "recommendation": "Hide the claim from the people picker: Set-SPOTenant -ShowEveryoneExceptExternalUsersClaim $false. Existing grants remain and need the oversharing review.",
+      "phase": "SharePoint oversharing cleanup: tenant sharing settings"
+    },
+    {
+      "id": "SPO-008",
+      "title": "Unmanaged devices have full access to SharePoint and OneDrive",
+      "severity": "Medium",
+      "source": "SharePoint/SPOTenant.csv",
+      "check": "ConditionalAccessPolicy -eq 'AllowFullAccess'",
+      "evidence": [
+        "ConditionalAccessPolicy"
+      ],
+      "impact": "Files can be downloaded and synced to personal or unmanaged devices, outside the organization's control.",
+      "recommendation": "Limit unmanaged devices to web-only access, enforced with a Conditional Access policy: Set-SPOTenant -ConditionalAccessPolicy AllowLimitedAccess",
+      "phase": "SharePoint oversharing cleanup: tenant sharing settings"
+    },
+    {
+      "id": "SPO-009",
+      "title": "No sites have a sensitivity label",
+      "severity": "Info",
+      "source": "SharePoint/SPOSites.csv",
+      "check": "HasSensitivityLabel -eq $true",
+      "match": "none",
+      "evidence": [
+        "Url",
+        "HasSensitivityLabel"
+      ],
+      "impact": "Site labels are not used to set privacy, external sharing, and unmanaged device controls per site, so every site relies on the tenant defaults.",
+      "recommendation": "After label integration is on (SPO-001), apply site labels to the sensitive sites first, starting with those in SPO-010.",
+      "phase": "SharePoint oversharing cleanup: site labels (after Taxonomy step 7)"
+    },
+    {
+      "id": "SPO-010",
+      "title": "Sites with sensitive names allow external sharing",
+      "severity": "High",
+      "source": "SharePoint/SPOSites.csv",
+      "function": "Test-SensitiveSiteExternalSharing",
+      "parameters": {
+        "keywords": [
+          "HR",
+          "Finance",
+          "Exec",
+          "Legal",
+          "Contract",
+          "Payroll",
+          "Budget"
+        ]
+      },
+      "impact": "Sites that by name likely hold HR, financial, legal, or executive content can be shared outside the organization.",
+      "recommendation": "Confirm each site's content and owner, then turn off external sharing on the site or apply a Highly Confidential site label: Set-SPOSite -Identity (site URL) -SharingCapability Disabled",
+      "phase": "SharePoint oversharing cleanup: site review"
+    },
+    {
+      "id": "SPO-011",
+      "title": "Sites have no owner",
+      "severity": "Medium",
+      "source": "SharePoint/SPOSites.csv",
+      "check": "IsOwnerless -eq $true",
+      "evidence": [
+        "Url",
+        "Template",
+        "SharingCapability"
+      ],
+      "impact": "Nobody reviews access or sharing on these sites, and nobody is asked when an access review or a label decision is needed.",
+      "recommendation": "Assign an owner to each site (check the group's owners in Entra for group-connected sites), or archive the site.",
+      "phase": "SharePoint oversharing cleanup: site review"
+    },
+    {
+      "id": "SPO-012",
+      "title": "Sites have had no content change in 180 or more days",
+      "severity": "Low",
+      "source": "SharePoint/SPOSites.csv",
+      "check": "IsStale -eq $true",
+      "evidence": [
+        "Url",
+        "LastContentModifiedDate",
+        "DaysSinceContentModified"
+      ],
+      "impact": "Inactive sites keep their sharing and permissions, and Copilot can still surface their content.",
+      "recommendation": "Confirm with the owner, then archive, lock, or delete the site, or apply Restricted Content Discovery to keep it out of Copilot.",
+      "phase": "SharePoint oversharing cleanup: site review"
+    }
+  ]
+}

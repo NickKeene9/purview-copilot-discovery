@@ -386,12 +386,30 @@ try {
             -TimeoutMinutes $CollectorTimeoutMinutes
     }
 
-    # Findings (lib\Findings.psm1) and packaging (lib\Package.ps1) are added in later build phases.
-    $findingsModule = Join-Path -Path $repoRoot -ChildPath 'lib/Findings.psm1'
-    if (-not (Test-Path -LiteralPath $findingsModule -PathType Leaf)) {
-        Write-Step -Message 'Findings and packaging are not built yet in this version, so only raw data and status files were written.' -Level Detail
-        if ($Zip) { Write-Step -Message '-Zip has no effect until packaging is built.' -Level Detail }
+    # Findings are rebuilt from every raw file in the run folder, so a -Section rerun into a
+    # -ResumeFolder updates them. A failure here is reported and never loses the raw data.
+    $findingsResult = 'Success'
+    try {
+        Import-Module -Name (Join-Path -Path $repoRoot -ChildPath 'lib/Findings.psm1') -Force
+        Write-Section -Title 'Findings'
+        $findingResults = @(Export-FindingReport -RunFolder $runFolder -TenantName $TenantName)
+        foreach ($row in @(Get-FindingCountRow -Results $findingResults)) {
+            Write-Step -Message ('{0,-14} {1,4}' -f $row.Name, $row.Count)
+        }
+        foreach ($item in @($findingResults | Where-Object { $_.Status -eq 'Error' })) {
+            Write-Warn -Message ('Rule {0} could not run: {1}' -f $item.Id, $item.Detail)
+        }
+        if (@($findingResults | Where-Object { $_.Status -eq 'Error' }).Count -gt 0) { $findingsResult = 'Partial' }
+        Write-Step -Message 'Wrote Findings.md and Findings.csv.' -Level Ok
     }
+    catch {
+        $findingsResult = 'Failed'
+        Write-Warn -Message ('Findings could not be built: {0}' -f $_.Exception.Message)
+        Write-Step -Message 'The raw data is unaffected. Fix the cause, then rerun one section with -Section and -ResumeFolder to rebuild the findings.' -Level Detail
+    }
+
+    # Packaging (lib\Package.ps1) is added in a later build phase.
+    if ($Zip) { Write-Step -Message '-Zip has no effect until packaging is built.' -Level Detail }
 
     $invocation = [pscustomobject]@{
         StartUtc     = $invocationStartUtc
@@ -402,6 +420,7 @@ try {
         PSVersion    = $PSVersionTable.PSVersion.ToString()
         Parameters   = [pscustomobject]$parameters
         Sections     = @($results | Select-Object -Property Section, Result, Error, DurationSeconds)
+        Findings     = $findingsResult
     }
     $runInfo.Invocations = @(@($runInfo.Invocations) + $invocation)
     Save-Json -InputObject $runInfo -Path $runInfoPath -Depth 8
@@ -416,7 +435,7 @@ try {
     Write-Step -Message 'The run folder contains client data. Store it per the engagement retention rules and delete it at close-out.' -Level Detail
 
     $failed = @($results | Where-Object { $_.Result -ne 'Success' })
-    if ($failed.Count -eq 0) { $exitCode = 0 }
+    if (($failed.Count -eq 0) -and ($findingsResult -eq 'Success')) { $exitCode = 0 }
 }
 finally {
     if ($transcribing) {

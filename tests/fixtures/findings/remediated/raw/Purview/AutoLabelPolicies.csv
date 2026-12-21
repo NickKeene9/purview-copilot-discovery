@@ -1,0 +1,2 @@
+"Name","Guid","Mode","Enabled","Workload","Priority","LabelApplied","ExchangeLocation","OneDriveLocation","OneDriveLocationException","SharePointLocation","SharePointLocationException"
+"Auto-label financial data","7e57c0de-a100-4000-8000-000000000201","Enable","True","Exchange, OneDriveForBusiness","0","Confidential (7e57c0de-1abe-4000-8000-000000000203)","Licensing - Purview Suite","Licensing - Purview Suite","","",""
