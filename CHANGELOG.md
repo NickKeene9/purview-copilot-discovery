@@ -8,6 +8,11 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- `docs/Roles.md`: sign-ins and roles for each section, least-privilege equivalents, the Graph consent prompt, the Content Explorer List Viewer requirement, and the roles for each manual step.
+- `docs/Troubleshooting.md`: pasted script, Connect-IPPSSession hangs and sign-in loops, `-Device` on Connect-IPPSSession, the SharePoint module under PowerShell 7, the Graph consent prompt, execution policy and `Unblock-File`, and a table of other console messages and section states.
+- `docs/Output.md`: the run folder layout, conventions (label references, raw JSON, empty cells), and every file and column, including status files, transcripts, and `Imports\`.
+- `docs/AddingRules.md`: the rule schema, the check grammar, named checks, the three fixture scenarios, and the steps (with tested commands) to regenerate the expected findings and packaging files.
+- `docs/FirstRun.md`: checklist for the first live tenant, covering every `# VERIFY:` item by section and what to compare in the output and the portals, plus a read-only confirmation from the audit log.
 - `collectors/ContentExplorer.ps1` (experimental, `-IncludeContentExplorer`): label item counts by workload through `Export-ContentExplorerData -TagType Sensitivity -PageSize 1`, one query per label display name and workload (Exchange, SharePoint, OneDrive, Teams), keeping only the summary record of each response, never item names. Writes `LabelItemCounts.csv` (label path and GUID, workload, count, IsAmbiguousName, IsExternalLabel, IsDirectEncryption, Result, Error), `LabelItemCounts_Full.json`, and `Labels_Full.json`. The tenant ID from `raw/Licensing/TenantInfo.csv` is also queried, as direct encryption. One failed or unparsed query never stops the others; the section ends Partial and the count says how many.
 - `collectors/ActivityExplorer.ps1` (experimental, `-IncludeActivityExplorer`): label applied, changed, and removed events over the last 30 days (`-Days`, 1 to 30) through `Export-ActivityExplorerData -OutputFormat Json -PageSize 5000`, following the page watermark. Paging stops at the last page, at `-MaxRecords` (default 200000), or when the service repeats a watermark, and any early stop is recorded as a failed data point. Writes `LabelActivity.csv` (timestamp, activity, user, workload, label and old label as `Path (guid)`, IsExternalLabel, IsDirectEncryption), `LabelActivity_Summary.csv` (counts and distinct users by label, old label, activity, and workload, so downgrades stand out), `LabelActivity_Full.json`, and `Labels_Full.json`. If `Get-Label` fails, the activity is still exported with labels shown as unresolved, never guessed as external.
 - `lib/Explorer.psm1`: label reference resolution for both collectors (tenant label, external label, direct encryption, ambiguous or unknown name), the content explorer tag list and count rows, and the activity explorer page parser, rows, and summary. Every cmdlet parameter and output property that has not been checked against a real tenant is marked `# VERIFY:`.
@@ -49,6 +54,7 @@ All notable changes to this project are recorded here. The format follows
 
 ### Changed
 
+- `README.md`: complete, with what the tool does and never does, requirements, quick start, parameters, exit codes, output, rerunning a section, the optional collectors, roles, data handling, and links to the docs.
 - `templates/ManualSteps.md`: when the ContentExplorer collector ran, the portal steps now ask the operator to check external labels (shown as GUIDs) and sub-labels that share a display name; when the ActivityExplorer collector ran, the step describes its output.
 - The orchestrator exit code is 0 only when every section, the findings, packaging, `Hashes.csv`, and the zip (when requested) succeed.
 - `ConvertTo-MarkdownText` moved from `lib/Findings.psm1` to `lib/Common.psm1`, so packaging can escape tenant values without the findings engine.
